@@ -1,10 +1,10 @@
 <#
 Ambiluz installer for Windows 10/11 - Skydimo monitor ambient light.
 
-  irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1 | iex
+  irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1 | iex
 
 Options (from a clone: .\install.ps1 -Uninstall, or from the web:
-  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1))) -Uninstall)
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1))) -Uninstall)
 
   -Yes            do not ask questions
   -Uninstall      remove Ambiluz (your settings in %APPDATA%\Ambiluz stay)
@@ -29,7 +29,7 @@ function Install-Ambiluz {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
 
-    $Repo = 'SrNoelll/skydimo-windows'
+    $Repo = 'hryunebot/ambiluz'
     $Branch = 'main'
     if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'Ambiluz' }
     $Venv = Join-Path $InstallDir 'venv'

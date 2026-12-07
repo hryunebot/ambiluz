@@ -7,13 +7,16 @@
 **A faster, lighter app for Skydimo monitor backlights.**
 Ambilight-style screen sync with GPU capture, music mode, effects and a tray icon. No official app needed.
 
-[![CI](https://github.com/SrNoelll/skydimo-windows/actions/workflows/ci.yml/badge.svg)](https://github.com/SrNoelll/skydimo-windows/actions/workflows/ci.yml)
+[![CI](https://github.com/hryunebot/ambiluz/actions/workflows/ci.yml/badge.svg)](https://github.com/hryunebot/ambiluz/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?logo=python&logoColor=white)
-[![Stars](https://img.shields.io/github/stars/SrNoelll/skydimo-windows?style=social)](https://github.com/SrNoelll/skydimo-windows/stargazers)
 
 **English** · [Español](docs/README.es.md) · On Linux? → [skydimo-linux](https://github.com/SrNoelll/skydimo-linux)
+
+> **This is a fork** of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) by Noel Alarcón,
+> with changes for the **SKA134** strip: automatic video zone, 60 fps capture, faster serial output and color balance.
+> What changed: [CHANGES.md](CHANGES.md). Same license (GPL-3.0-or-later). Not affiliated with the original author.
 
 <img src="docs/img/demo.gif" width="640" alt="Ambiluz live preview: screen sync, music, flow and light chase">
 
@@ -26,7 +29,7 @@ Ambilight-style screen sync with GPU capture, music mode, effects and a tray ico
 Open **PowerShell** and paste:
 
 ```powershell
-irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1 | iex
 ```
 
 No admin rights needed. The installer finds Python 3.10+ (or offers to install it with `winget`), sets up a private
@@ -38,10 +41,12 @@ with Windows (one checkbox to turn it off). Then plug in the strip: it is found 
 <details>
 <summary>Other ways to install / uninstall</summary>
 
+**From a ZIP**: unpack it and double-click `INSTALL.cmd`.
+
 **From source**
 
 ```powershell
-git clone https://github.com/SrNoelll/skydimo-windows.git; cd skydimo-windows
+git clone https://github.com/hryunebot/ambiluz.git; cd ambiluz
 .\install.ps1                 # options: -NoAutostart, -Yes
 ```
 
@@ -50,7 +55,7 @@ Or without the installer: `pip install .`, then `ambiluz-gui` (no console window
 **Uninstall** (your settings in `%APPDATA%\Ambiluz` stay)
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1))) -Uninstall
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1))) -Uninstall
 ```
 
 </details>
@@ -93,7 +98,7 @@ automatically:
 | Lamps / strips | **SK0F01** (58) · **SK0F02** (50) · **SK0402** (72) · **SK0403** (96) |
 
 Unknown model? It still works with a custom layout (Settings → Model → Custom). Please
-[open an issue](https://github.com/SrNoelll/skydimo-windows/issues/new?template=new_model.yml) so it can be added.
+[open an issue](https://github.com/hryunebot/ambiluz/issues/new?template=new_model.yml) so it can be added.
 
 > Tested on Windows 11 with an SK0127 and two monitors on different GPUs.
 

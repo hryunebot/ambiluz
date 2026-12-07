@@ -6,7 +6,7 @@ Thanks for helping! Ambiluz is small and easy to hack on. (The Linux version liv
 ## Run from source
 
 ```powershell
-git clone https://github.com/SrNoelll/skydimo-windows.git; cd skydimo-windows
+git clone https://github.com/hryunebot/ambiluz.git; cd ambiluz
 python -m venv .venv; .venv\Scripts\pip install -e . pytest
 .venv\Scripts\python -m ambiluz
 .venv\Scripts\python -m pytest -q tests

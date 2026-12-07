@@ -18,7 +18,7 @@ Sincronización con la pantalla tipo Ambilight capturando por GPU, modo música,
 Abre **PowerShell** y pega:
 
 ```powershell
-irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1 | iex
 ```
 
 No hace falta ser administrador. El instalador busca Python 3.10+ (o se ofrece a instalarlo con `winget`), crea un
@@ -30,7 +30,7 @@ Windows (se desactiva con una casilla). Conecta la tira: se detecta sola.
 Desinstalar (tus ajustes en `%APPDATA%\Ambiluz` se conservan):
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/SrNoelll/skydimo-windows/main/install.ps1))) -Uninstall
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hryunebot/ambiluz/main/install.ps1))) -Uninstall
 ```
 
 ## ✨ Funciones
@@ -55,7 +55,7 @@ Desinstalar (tus ajustes en `%APPDATA%\Ambiluz` se conservan):
 
 Tiras y barras Skydimo con el controlador USB **CH340** (`1a86:7523`): SK0121, SK0124, **SK0127**, SK0132, SK0134,
 SK0149, SKA124/127/132/134, SK0L21/24/27/32/34, SK0201/0202/0204, SK0F01/F02, SK0402/0403. ¿Tu modelo no aparece?
-Usa un diseño personalizado y [abre un issue](https://github.com/SrNoelll/skydimo-windows/issues/new?template=new_model.yml).
+Usa un diseño personalizado y [abre un issue](https://github.com/hryunebot/ambiluz/issues/new?template=new_model.yml).
 
 ## ⌨️ Línea de comandos
 

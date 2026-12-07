@@ -30,6 +30,9 @@ MODES = [
     ("race", _("Carrera de luces"), "🏇"),
 ]
 MODE_NAMES = {m: name for m, name, _ in MODES}
+SYNC_PRESETS = [("auto", _("Automático")), ("movie", _("Modo película")),
+                ("full", _("Pantalla completa"))]
+SYNC_PRESET_NAMES = dict(SYNC_PRESETS)
 
 SWATCHES = ["#ff0000", "#ff6a00", "#ffb000", "#ffee00", "#7dff00", "#00ff40",
             "#00ffc8", "#00b4ff", "#0040ff", "#7a00ff", "#ff00d0", "#ff0060",
@@ -259,7 +262,7 @@ class Binder:
         self.refreshers.append(refresh)
         return b
 
-    def choice_grid(self, key, options, cols=3):
+    def choice_grid(self, key, options, cols=3, on_change=None):
         w = QWidget()
         g = QGridLayout(w)
         g.setContentsMargins(0, 0, 0, 0)
@@ -267,6 +270,7 @@ class Binder:
         grp = QButtonGroup(w)
         grp.setExclusive(True)
         buttons = {}
+        select = on_change if on_change is not None else lambda value: self.cfg.set(key, value)
         for i, (val, label) in enumerate(options):
             b = QPushButton(label)
             b.setCheckable(True)
@@ -274,7 +278,7 @@ class Binder:
             grp.addButton(b)
             buttons[val] = b
             g.addWidget(b, i // cols, i % cols)
-            b.clicked.connect(lambda _=False, v=val: self.cfg.set(key, v))
+            b.clicked.connect(lambda _=False, v=val: select(v))
 
         def refresh():
             b = buttons.get(self.cfg[key])
@@ -443,16 +447,20 @@ class MainWindow(QMainWindow):
         self.move(av.x() + (av.width() - self.width()) // 2, av.y() + (av.height() - self.height()) // 2)
 
     # ---------------------------------------------------------- páginas
+    def _select_sync_region(self, region):
+        self.cfg.select_sync_region(region)
+        self.refresh()
+
     def _page_sync(self):
         w = QWidget()
         v = QVBoxLayout(w)
         v.setContentsMargins(0, 0, 6, 0)
         self.sync_status = note("")
         v.addWidget(group(_("Zona de la pantalla"), [
-            self.b.choice_grid("sync_region", [
-                ("full", _("Pantalla completa")), ("top", _("Mitad superior")),
-                ("bottom", _("Mitad inferior")), ("left", _("Mitad izquierda")),
-                ("right", _("Mitad derecha")), ("movie", _("Modo película"))], cols=3),
+            self.b.choice_grid("sync_region", SYNC_PRESETS + [
+                ("top", _("Mitad superior")), ("bottom", _("Mitad inferior")),
+                ("left", _("Mitad izquierda")), ("right", _("Mitad derecha")),
+            ], on_change=self._select_sync_region),
         ]))
         again = QPushButton(_("Elegir otra pantalla…"))
         again.clicked.connect(lambda: self.engine.restart_capture(forget_screen=True))
@@ -633,7 +641,7 @@ class MainWindow(QMainWindow):
             (_("Rojo"), self.b.slider("wb_r", 0, 100)),
             (_("Verde"), self.b.slider("wb_g", 0, 100)),
             (_("Azul"), self.b.slider("wb_b", 0, 100)),
-            (_("Fotogramas/s"), self.b.slider("fps", 10, 45, lambda x: f"{x} fps")),
+            (_("Fotogramas/s"), self.b.slider("fps", 10, 60, lambda x: f"{x} fps")),
         ]))
 
         v.insertWidget(0, group(_("Sistema"), [
@@ -744,6 +752,8 @@ class MainWindow(QMainWindow):
         self.device_info.setText(f"{_('Detectado')}: {e.detected_model or '—'}{serial}")
         cap = e.capture
         txt = cap.message or (_("Captura en pausa") if cap.state == "idle" else "")
+        if self.cfg["sync_region"] == "auto" and cap.state == "running":
+            txt = f"{SYNC_PRESET_NAMES.get(e.active_sync_region, SYNC_PRESET_NAMES['full'])} · {txt}"
         if cap.state == "error":
             txt = "⚠ " + txt + " — " + _("pulsa «Reintentar captura».")
         self.sync_status.setText(txt)
@@ -785,6 +795,10 @@ class MainWindow(QMainWindow):
             self.mode_group.addAction(a)
             menu.addAction(a)
             self.mode_actions[m] = a
+        sync_menu = menu.addMenu(_("Zona de la pantalla"))
+        for region, label in SYNC_PRESETS:
+            action = sync_menu.addAction(label)
+            action.triggered.connect(lambda _=False, r=region: self._activate_sync_preset(r))
         menu.addSeparator()
         act_quit = QAction(_("Salir"), self)
         act_quit.triggered.connect(self.on_quit)
@@ -793,6 +807,11 @@ class MainWindow(QMainWindow):
         self.tray.activated.connect(self._tray_activated)
         self.tray.show()
         self._tray_menu = menu
+
+    def _activate_sync_preset(self, region):
+        self.cfg.set("mode", "sync")
+        self.cfg.set("power", True)
+        self._select_sync_region(region)
 
     def _sync_tray(self):
         if not getattr(self, "tray", None):

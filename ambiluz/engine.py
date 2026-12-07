@@ -11,12 +11,52 @@ import numpy as np
 from . import models
 from .audio import AudioCapture
 from .capture import ScreenCapture
-from .device import DeviceError, SerialDevice, list_ports, max_fps
+from .device import DeviceError, SerialDevice, SKA134_FRAME_LEDS, list_ports, max_fps
 from .effects import Effects
-from .layout import Layout
+from .layout import Layout, TOP
 
 CHANNELS = {"RGB": [0, 1, 2], "RBG": [0, 2, 1], "GRB": [1, 0, 2],
             "GBR": [1, 2, 0], "BRG": [2, 0, 1], "BGR": [2, 1, 0]}
+
+
+def sync_white_balance(colors, gains):
+    """Compensate the wall-visible color shifts measured on the SKA134."""
+    peak = colors.max(axis=1, keepdims=True)
+    chroma = peak - colors.min(axis=1, keepdims=True)
+    scale = np.maximum(peak, 1.0)
+    saturation = chroma / scale
+    neutral_weight = np.clip(1.0 - saturation / 0.25, 0.0, 1.0)
+    balanced = colors * (1.0 + neutral_weight * (gains - 1.0))
+    # Preserve the green in yellow while suppressing its residual blue.
+    red, green, blue = colors.T
+    level = scale[:, 0]
+    yellow_margin = np.minimum(red, green) - blue
+    yellow_weight = np.clip(yellow_margin / (0.20 * level), 0.0, 1.0)
+    yellow_weight *= np.clip((red - 0.88 * green) / (0.12 * level), 0.0, 1.0)
+    warmth = np.clip((red - green) / (0.15 * level), 0.0, 1.0)
+    warmth *= np.clip((green - blue) / (0.12 * level), 0.0, 1.0)
+    # Saturated reds may still contain more blue than green, unlike oranges.
+    red_margin = red - np.maximum(green, blue)
+    red_weight = np.clip((red_margin / level - 0.225) / 0.29, 0.0, 1.0)
+    balanced[:, 1] *= 1.0 - np.maximum(0.45 * warmth, 0.30 * red_weight)
+    balanced[:, 2] *= 1.0 - 0.75 * np.maximum(np.maximum(warmth, yellow_weight), red_weight)
+
+    # Keep green-dominant pastels from drifting toward cyan.
+    green_margin = green - np.maximum(red, blue)
+    green_weight = np.clip(green_margin / (0.10 * level), 0.0, 1.0)
+    balanced[:, 2] *= 1.0 - 0.62 * green_weight
+
+    # The strip's blue output is disproportionately bright, particularly in violet.
+    blue_weight = np.clip((blue - green) / (0.30 * level), 0.0, 1.0)
+    balanced[:, 2] *= 1.0 - 0.30 * blue_weight
+    cool_blue = blue_weight * np.clip((green - red + 0.08 * level) / (0.15 * level), 0.0, 1.0)
+    balanced[:, 0] *= 1.0 - 0.30 * cool_blue
+    balanced[:, 1] += 0.10 * balanced[:, 2] * cool_blue
+    violet_margin = np.minimum(red, blue) - green
+    violet_weight = np.clip(violet_margin / (0.25 * level), 0.0, 1.0)
+    balanced[:, 2] *= 1.0 - 0.25 * violet_weight
+    shadow_gain = np.clip(peak / 48.0, 0.0, 1.0)
+    return balanced * shadow_gain * (1.0 - 0.35 * violet_weight[:, None])
 
 
 class BorderDetector:
@@ -32,7 +72,9 @@ class BorderDetector:
         lum = img.max(axis=2)
         bright = lum > 28
         rows = np.flatnonzero(bright.mean(axis=1) > 0.03)
-        cols = np.flatnonzero(bright.mean(axis=0) > 0.03)
+        # The fullscreen player timeline can span both black side bars.
+        vertical_inset = H // 10
+        cols = np.flatnonzero(bright[vertical_inset:H - vertical_inset].mean(axis=0) > 0.03)
         if self.current is None or self.current[1] > H or self.current[3] > W:
             self.current = (0, H, 0, W)
         if len(rows) == 0 or len(cols) == 0:
@@ -71,12 +113,16 @@ class Engine(threading.Thread):
         self.detected_serial = None
         self.device_msg = _("Buscando dispositivo…")
         self.next_connect = 0.0
+        self._last_wire_context = None
+        self._unlock_generation = 0
 
         self.layout = None
         self._layout_key = None
         self.preview_colors = np.zeros((0, 3), np.float32)
         self.preview_frame = None
         self.border_crop = None
+        self.active_sync_region = "full"
+        self._sync_selection = None
         self.actual_fps = 0.0
 
         self.test = None                 # (tipo, t_inicio, duración)
@@ -103,7 +149,10 @@ class Engine(threading.Thread):
         from .winsys import SessionWatcher
 
         def on_lock(locked):
-            self.locked = bool(locked)
+            locked = bool(locked)
+            if self.locked and not locked:
+                self._unlock_generation += 1
+            self.locked = locked
 
         def on_sleep(sleeping):
             self.sleeping = bool(sleeping)
@@ -149,6 +198,7 @@ class Engine(threading.Thread):
         if self.dev:
             self.dev.close()
         self.dev = None
+        self._last_wire_context = None
         self.device_msg = msg
 
     def _ensure_device(self, now):
@@ -221,20 +271,24 @@ class Engine(threading.Thread):
 
     # ----------------------------------------------------------- bucle
     def run(self):
-        last = time.monotonic()
-        fps_acc, fps_n, fps_t = 0.0, 0, last
+        last = time.perf_counter()
+        fps_n, fps_t = 0, last
         while self.running:
-            t0 = time.monotonic()
+            device = self.dev
+            if device is not None:
+                device.wait_until_ready()
+            t0 = time.perf_counter()
             dt = min(0.2, max(0.001, t0 - last))
             last = t0
+            sent_leds = 0
             try:
-                self._frame(t0, dt)
+                sent_leds = self._frame(time.monotonic(), dt)
                 self.error = ""
             except Exception as e:  # noqa: BLE001
                 self.error = f"{type(e).__name__}: {e}"
                 traceback.print_exc()
                 time.sleep(0.2)
-            fps_n += 1
+            fps_n += bool(sent_leds)
             if t0 - fps_t >= 1.0:
                 self.actual_fps = fps_n / (t0 - fps_t)
                 fps_n, fps_t = 0, t0
@@ -245,8 +299,9 @@ class Engine(threading.Thread):
                 except OSError:
                     pass
             n = self.layout.n if self.layout else 65
-            fps = max(5, min(int(self.cfg["fps"]), max_fps(n)))
-            rest = 1.0 / fps - (time.monotonic() - t0)
+            limit = 60 if self.dev and self.dev.model == "SKA134" and n == SKA134_FRAME_LEDS else max_fps(n)
+            fps = max(5, min(int(self.cfg["fps"]), limit))
+            rest = 1.0 / fps - (time.perf_counter() - t0)
             if rest > 0:
                 time.sleep(rest)
 
@@ -327,7 +382,8 @@ class Engine(threading.Thread):
 
         bright = 1.0 if test else cfg["brightness"] / 100.0
         gains = np.array([cfg["wb_r"], cfg["wb_g"], cfg["wb_b"]], np.float32) / 100.0
-        final = np.clip(colors * (self._fade * bright) * gains, 0, 255)
+        balanced = sync_white_balance(colors, gains) if mode == "sync" and not test else colors * gains
+        final = np.clip(balanced * (self._fade * bright), 0, 255)
         self.preview_colors = final
 
         if self.dev is None:
@@ -336,10 +392,18 @@ class Engine(threading.Thread):
             if now - self._last_black < 0.5:
                 return
             self._last_black = now
-        phys = final[L.perm][:, CHANNELS.get(cfg["color_order"], CHANNELS["RGB"])]
+        color_order = cfg["color_order"]
+        context = (key, self._layout_key, color_order, cfg["sync_region"],
+                   self.active_sync_region, self._unlock_generation, want_on)
+        phys = final[L.perm][:, CHANNELS.get(color_order, CHANNELS["RGB"])]
         data = np.rint(phys).astype(np.uint8).tobytes()
         try:
-            self.dev.send(data)
+            allow_short = (cfg["short_frames_enabled"] and mode == "sync" and not test
+                           and want_on and context == self._last_wire_context)
+            sent = self.dev.send_frame(data, now, allow_short=allow_short)
+            if sent:
+                self._last_wire_context = context
+            return sent
         except (DeviceError, OSError) as e:
             self._close_device(f"{_('Desconectado')} ({e}); {_('reintentando…')}")
             self.next_connect = now + 1.0
@@ -356,10 +420,30 @@ class Engine(threading.Thread):
         self.preview_frame = frame
         H, W = frame.shape[:2]
         region = cfg["sync_region"]
+        selection = (region, region == "auto" and self.capture.fullscreen)
+        if selection != self._sync_selection:
+            self.border = BorderDetector()
+            self._sync_prev = None
+            self._sync_selection = selection
 
         y0, y1, x0, x1 = 0, H, 0, W
-        if cfg["sync_blackborder"] or region == "movie":
+        if region == "auto":
+            region = "full"
+            if selection[1]:
+                bounds = self.border.update(frame)
+                top, _, left, _ = bounds
+                if top >= max(2, H * 0.04) or left >= max(2, W * 0.04):
+                    y0, y1, x0, x1 = bounds
+                    region = "movie"
+        elif cfg["sync_blackborder"] or region == "movie":
             y0, y1, x0, x1 = self.border.update(frame)
+        self.active_sync_region = region
+        if region == "movie":
+            # Sample just inside the video frame, past the bars and player chrome.
+            inset_y = round((y1 - y0) * 0.04)
+            inset_x = round((x1 - x0) * 0.04)
+            y0, y1 = y0 + inset_y, y1 - inset_y
+            x0, x1 = x0 + inset_x, x1 - inset_x
         self.border_crop = (y0, y1, x0, x1, H, W)
         ch, cw = y1 - y0, x1 - x0
         if region == "top":
@@ -373,8 +457,6 @@ class Engine(threading.Thread):
         ch, cw = max(2, y1 - y0), max(2, x1 - x0)
 
         depth = cfg["sync_depth"] / 100.0
-        if region == "movie":
-            depth = max(depth, 0.33)
         r = L.rects(depth)
         px0 = np.clip(x0 + np.floor(r[:, 0] * cw).astype(int), 0, W - 1)
         px1 = np.clip(x0 + np.ceil(r[:, 2] * cw).astype(int), px0 + 1, W)
@@ -385,8 +467,16 @@ class Engine(threading.Thread):
         S = np.zeros((H + 1, W + 1, 3), np.float32)
         S[1:, 1:] = f.cumsum(0).cumsum(1)
         tot = S[py1, px1] - S[py0, px1] - S[py1, px0] + S[py0, px0]
-        area = ((py1 - py0) * (px1 - px0)).astype(np.float32)[:, None]
-        c = tot / area
+        area = ((py1 - py0) * (px1 - px0)).astype(np.float32)
+        if region == "movie":
+            top = L.side == TOP
+            rows, a, b = py1[top], px0[top], px1[top]
+            # The last row contributes only the fraction inside the sampling band.
+            outside = np.clip(rows - (y0 + r[top, 3] * ch), 0, 1)
+            last_row = S[rows, b] - S[rows - 1, b] - S[rows, a] + S[rows - 1, a]
+            tot[top] -= last_row * outside[:, None]
+            area[top] -= outside * (b - a)
+        c = tot / area[:, None]
 
         g = cfg["sync_gamma"] / 10.0
         if abs(g - 1.0) > 0.01:

@@ -30,7 +30,7 @@ T = {
     'Mitad derecha':
         'Правая половина',
     'Modo película':
-        'Режим кино',
+        'Видео',
     'Elegir otra pantalla…':
         'Выбрать другой экран…',
     'Reintentar captura':

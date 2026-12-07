@@ -214,7 +214,12 @@ def set_autostart(on):
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
         if on:
-            winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, f"{launcher_cmd()} --minimized")
+            cmd = f"{launcher_cmd()} --minimized"
+            config_dir = os.environ.get("AMBILUZ_CONFIG_DIR")
+            if config_dir:
+                from subprocess import list2cmdline
+                cmd += " " + list2cmdline(["--config-dir", os.path.abspath(config_dir)])
+            winreg.SetValueEx(key, RUN_VALUE, 0, winreg.REG_SZ, cmd)
         else:
             try:
                 winreg.DeleteValue(key, RUN_VALUE)

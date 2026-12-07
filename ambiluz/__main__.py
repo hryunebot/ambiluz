@@ -3,8 +3,10 @@
 Usage:
   ambiluz                      open the app (or raise the window if already running)
   ambiluz --minimized          start hidden in the system tray
+  ambiluz --config-dir PATH    load settings from the selected folder
   ambiluz --on | --off | --toggle
   ambiluz --mode sync|flow|mono|music|race
+  ambiluz --sync-region auto|movie|full
   ambiluz --brightness 70
   ambiluz --color ff0000       (switch to solid-color mode with that color)
   ambiluz --probe              print the detected device and exit
@@ -49,11 +51,14 @@ def _windows_setup():
 def parse_args(argv):
     ap = argparse.ArgumentParser(prog="ambiluz", description="Skydimo monitor ambient light for Windows (screen sync, music, effects)")
     ap.add_argument("--minimized", action="store_true", help="start hidden in the system tray")
+    ap.add_argument("--config-dir", help="directory containing config.json")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--on", action="store_true")
     g.add_argument("--off", action="store_true")
     g.add_argument("--toggle", action="store_true")
     ap.add_argument("--mode", choices=MODES)
+    ap.add_argument("--sync-region", choices=("auto", "movie", "full"),
+                    help="start screen sync with the selected screen preset")
     ap.add_argument("--version", action="version", version=f"ambiluz {__version__}")
     ap.add_argument("--brightness", type=int)
     ap.add_argument("--color", help="hex color, e.g. ff8800")
@@ -74,6 +79,11 @@ def commands_from(args):
     if args.mode:
         cmd["mode"] = args.mode
         cmd["power"] = True
+    if args.sync_region:
+        cmd["sync_region"] = args.sync_region
+        if not args.mode:
+            cmd["mode"] = "sync"
+            cmd["power"] = True
     if args.brightness is not None:
         cmd["brightness"] = max(0, min(100, args.brightness))
     if args.color:
@@ -88,6 +98,8 @@ def commands_from(args):
 
 
 def apply_commands(cfg, cmd):
+    if cmd.get("sync_region") in ("auto", "movie", "full"):
+        cfg.select_sync_region(cmd["sync_region"])
     for k in ("power", "mode", "brightness", "mono_color"):
         if k in cmd:
             cfg.set(k, cmd[k])
@@ -120,6 +132,8 @@ def probe():
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    if args.config_dir:
+        os.environ["AMBILUZ_CONFIG_DIR"] = os.path.abspath(args.config_dir)
     if args.probe:
         return probe()
     _windows_setup()
@@ -208,11 +222,16 @@ def main(argv=None):
                 return
             if data.get("status"):
                 fr = engine.preview_frame
+                device = engine.dev
                 st = {
                     "device": engine.device_msg, "model": engine.effective_model(),
                     "leds": engine.layout.n if engine.layout else 0,
                     "power": cfg["power"], "mode": cfg["mode"], "brightness": cfg["brightness"],
+                    "sync_region": cfg["sync_region"], "active_sync_region": engine.active_sync_region,
                     "fps": round(engine.actual_fps, 1), "error": engine.error,
+                    "serial_frames": {"full": device.full_frames, "short": device.short_frames,
+                                      "bytes": device.wire_bytes,
+                                      "write_seconds": device.write_seconds} if device else None,
                     "capture": [engine.capture.state, engine.capture.message, engine.capture.frame_count],
                     "frame": None if fr is None else [list(fr.shape), float(fr.mean())],
                     "audio": [engine.audio.state, engine.audio.message],

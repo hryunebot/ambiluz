@@ -30,7 +30,7 @@ T = {
     'Mitad derecha':
         'Right half',
     'Modo película':
-        'Movie mode',
+        'Video',
     'Elegir otra pantalla…':
         'Choose another screen…',
     'Reintentar captura':

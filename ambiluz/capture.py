@@ -44,6 +44,11 @@ _user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.c_void_p, _MONITORE
 _user32.EnumDisplayMonitors.restype = wintypes.BOOL
 _user32.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.POINTER(_MONITORINFOEXW)]
 _user32.GetMonitorInfoW.restype = wintypes.BOOL
+_user32.GetForegroundWindow.restype = wintypes.HWND
+_user32.GetShellWindow.restype = wintypes.HWND
+_user32.GetDesktopWindow.restype = wintypes.HWND
+_user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+_user32.GetWindowRect.restype = wintypes.BOOL
 
 
 def monitors():
@@ -66,6 +71,19 @@ def monitors():
 
 def _short_name(dev):
     return dev.replace("\\\\.\\", "")
+
+
+def foreground_is_fullscreen(mon):
+    window = _user32.GetForegroundWindow()
+    if not window or window in (_user32.GetShellWindow(), _user32.GetDesktopWindow()):
+        return False
+    bounds = wintypes.RECT()
+    if not _user32.GetWindowRect(window, ctypes.byref(bounds)):
+        return False
+    _, x, y, w, h, _ = mon
+    edges = (bounds.left, bounds.top, bounds.right, bounds.bottom)
+    return all(abs(actual - expected) <= 12
+               for actual, expected in zip(edges, (x, y, x + w, y + h)))
 
 
 # -------------------------------------------------------------- resampling
@@ -234,6 +252,7 @@ class _GDI:
 class ScreenCapture:
     WIDTH = 160
     FPS = 30
+    FAST_DXGI_FPS = 60
 
     def __init__(self, cfg):
         self.cfg = cfg
@@ -242,6 +261,7 @@ class ScreenCapture:
         self.frame = None
         self.frame_count = 0
         self.backend_name = ""
+        self.fullscreen = False
         self._lock = threading.Lock()
         self._want = False
         self._gen = 0
@@ -287,6 +307,7 @@ class ScreenCapture:
             self.state = "idle"
             self.message = ""
             self.frame = None
+            self.fullscreen = False
         self._wake.set()
 
     def poll(self):
@@ -318,6 +339,7 @@ class ScreenCapture:
             raise CaptureError("; ".join(errors)) from e
 
     def _run(self):
+        next_fullscreen_probe = 0.0
         backend, cur_gen, fails, dxgi_fails = None, None, 0, 0
         W = self.WIDTH
         H = 8
@@ -335,7 +357,7 @@ class ScreenCapture:
                     self._wake.clear()
                     continue
                 cur_gen = gen
-            t0 = time.monotonic()
+            t0 = time.perf_counter()
             try:
                 if backend is None:
                     mon = self._pick_monitor()
@@ -343,8 +365,12 @@ class ScreenCapture:
                     backend = self._open(mon, skip_dxgi=dxgi_fails >= 3 or mon[0] in self._dxgi_bad)
                     W, H = small_size(mon[3], mon[4], self.WIDTH)
                     self.backend_name = backend.name
+                    next_fullscreen_probe = 0.0
                     self._set(gen, "running", f"{_('Capturando pantalla')} {_short_name(mon[0])} "
                                               f"({mon[3]}×{mon[4]}) · {backend.name}")
+                if self.cfg["sync_region"] == "auto" and t0 >= next_fullscreen_probe:
+                    self.fullscreen = foreground_is_fullscreen(mon)
+                    next_fullscreen_probe = t0 + 0.25
                 img = backend.grab()
                 if img is not None:
                     small = img if backend.small else downscale(img, W, H)
@@ -371,7 +397,10 @@ class ScreenCapture:
                 self._wake.wait(min(3.0, 0.5 * fails))
                 self._wake.clear()
                 continue
-            rest = 1.0 / self.FPS - (time.monotonic() - t0)
+            fps = self.FPS
+            if backend.name == "DXGI" and int(self.cfg["fps"]) > self.FPS:
+                fps = self.FAST_DXGI_FPS
+            rest = 1.0 / fps - (time.perf_counter() - t0)
             if rest > 0:
-                self._wake.wait(rest)
-                self._wake.clear()
+                # Windows event waits are too coarse for the 60 Hz capture cadence.
+                time.sleep(rest)

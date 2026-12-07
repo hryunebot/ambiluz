@@ -25,6 +25,7 @@ DEFAULTS = {
     "offset": 0,
     "color_order": "RGB",
     "fps": 30,
+    "short_frames_enabled": True,
     "wb_r": 100, "wb_g": 100, "wb_b": 100,
     # sincronización con pantalla
     "sync_region": "full",          # full | top | bottom | left | right | movie
@@ -101,6 +102,12 @@ class Config:
                 self.data[k] = v
                 self.dirty = True
                 self.version += 1
+
+    def select_sync_region(self, region):
+        with self.lock:
+            if region in ("full", "movie"):
+                self.set("sync_blackborder", region == "movie")
+            self.set("sync_region", region)
 
     def save(self, force=False):
         with self.lock:

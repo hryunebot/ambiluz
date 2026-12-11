@@ -3,6 +3,17 @@
 Fork of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, Noel Alarcón),
 GPL-3.0-or-later. Changes made in December 2026.
 
+## 1.0.0+hryu2 (2026-12-11)
+
+- **Exact zone sampling**: each LED averages its screen rectangle by covered area (pixels on a zone's edge count
+  by the part inside it), on all four sides, in "Full screen" and "Video". Before, zones were rounded out to whole
+  pixels and only the top row in "Video" was corrected.
+- **Smoother switch to "Video"**: when the zone changes to the picture area (including "Auto" finding the bars),
+  the LEDs over the side bars fade in over 0.9 s instead of jumping; a crop that settles mid-switch restarts the fade.
+- The preview draws the "Video" crop on whole pixels; sampling keeps the exact 4% inset.
+
+Modified files: `ambiluz/__init__.py`, `engine.py`, `tests/test_windows.py`.
+
 ## 1.0.0+hryu1 (2026-12-07)
 
 Tuned on an **SKA134** (93 LEDs). Other models keep the original behavior except where noted.

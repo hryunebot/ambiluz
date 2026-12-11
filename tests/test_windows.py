@@ -153,6 +153,44 @@ def test_movie_samples_a_wide_band_inside_the_video():
     np.testing.assert_allclose(colors, [expected] * 4, rtol=1e-6)
 
 
+def test_full_and_movie_sample_exact_pixel_coverage_on_all_four_sides():
+    from ambiluz.config import Config
+    from ambiluz.engine import Engine
+    from ambiluz.layout import Layout
+
+    height, width, bar = 66, 160, 22
+    frame = np.zeros((height, width, 3), dtype=np.uint8)
+    rng = np.random.default_rng(42)
+    frame[:, bar:-bar] = rng.integers(40, 256, size=(height, width - 2 * bar, 3), dtype=np.uint8)
+    layout = Layout("perim4", [21, 51, 21, 51])
+    xs, ys = np.arange(width), np.arange(height)
+
+    for region in ("full", "movie"):
+        cfg = Config()
+        for key, value in (("sync_region", region), ("sync_blackborder", False),
+                           ("sync_depth", 12), ("sync_gamma", 10), ("sync_saturation", 100),
+                           ("sync_minlevel", 0), ("sync_smooth_enabled", False)):
+            cfg.set(key, value)
+        engine = Engine(cfg)
+        engine.capture.frame = frame
+        for _ in range(12):
+            actual = engine._sync(layout, 1 / 30)
+
+        left, top, right, bottom = 0, 0, width, height
+        if region == "movie":
+            inset_x, inset_y = (width - 2 * bar) * 0.04, height * 0.04
+            left, top, right, bottom = bar + inset_x, inset_y, width - bar - inset_x, height - inset_y
+        expected = []
+        for x0, y0, x1, y1 in layout.rects(0.12).astype(np.float64):
+            x0, x1 = left + x0 * (right - left), left + x1 * (right - left)
+            y0, y1 = top + y0 * (bottom - top), top + y1 * (bottom - top)
+            wx = np.maximum(0, np.minimum(xs + 1, x1) - np.maximum(xs, x0))
+            wy = np.maximum(0, np.minimum(ys + 1, y1) - np.maximum(ys, y0))
+            weights = wy[:, None] * wx
+            expected.append(np.einsum("ij,ijc->c", weights, frame) / weights.sum())
+        np.testing.assert_allclose(actual, expected, atol=1e-4, rtol=0)
+
+
 def test_auto_sync_switches_only_for_fullscreen_video_with_bars():
     from ambiluz.config import Config
     from ambiluz.engine import Engine
@@ -189,6 +227,52 @@ def test_auto_sync_switches_only_for_fullscreen_video_with_bars():
     engine.capture.fullscreen = False
     engine._sync(layout, 1 / 34)
     assert engine.active_sync_region == "full"
+
+
+def test_movie_transition_gently_lights_the_sides(monkeypatch):
+    from ambiluz.config import Config
+    from ambiluz.engine import Engine
+    from ambiluz.layout import LEFT, RIGHT
+
+    monkeypatch.setattr(Engine, "_subscribe_power_events", lambda self: None)
+    monkeypatch.setattr(Engine, "_ensure_device", lambda self, now: None)
+    for start_region in ("full", "auto"):
+        cfg = Config()
+        cfg.select_sync_region(start_region)
+        cfg.set("mode", "sync")
+        cfg.set("power", True)
+        cfg.set("model", "custom")
+        cfg.set("custom_segments", [2, 4, 2, 0])
+        cfg.set("brightness", 100)
+        cfg.set("sync_depth", 12)
+        cfg.set("sync_gamma", 10)
+        cfg.set("sync_saturation", 100)
+        cfg.set("sync_smooth_enabled", False)
+
+        engine = Engine(cfg)
+        engine.capture.state = "running"
+        video = np.zeros((66, 160, 3), dtype=np.uint8)
+        engine.capture.frame = video
+        for tick in range(15):
+            engine._frame(tick / 30, 1 / 30)
+
+        video[:, 20:140, 0] = 200
+        if start_region == "auto":
+            engine.capture.fullscreen = True
+        else:
+            cfg.select_sync_region("movie")
+
+        sides = np.isin(engine.layout.side, (LEFT, RIGHT))
+        red = []
+        for tick in range(15, 15 + 40):
+            engine._frame(tick / 30, 1 / 30)
+            red.append(engine.preview_colors[sides, 0].copy())
+
+        assert engine.active_sync_region == "movie"
+        assert np.all(red[11] - red[10] <= 3)
+        assert np.all((80 < red[24]) & (red[24] < 120))
+        assert np.all(np.diff(red, axis=0) >= -1e-4)
+        np.testing.assert_allclose(red[-1], 200)
 
 
 def test_screen_presets_leave_color_calibration_untouched():

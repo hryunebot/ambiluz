@@ -13,7 +13,7 @@ from .audio import AudioCapture
 from .capture import ScreenCapture
 from .device import DeviceError, SerialDevice, SKA134_FRAME_LEDS, list_ports, max_fps
 from .effects import Effects
-from .layout import Layout, TOP
+from .layout import Layout
 
 CHANNELS = {"RGB": [0, 1, 2], "RBG": [0, 2, 1], "GRB": [1, 0, 2],
             "GBR": [1, 2, 0], "BRG": [2, 0, 1], "BGR": [2, 1, 0]}
@@ -57,6 +57,30 @@ def sync_white_balance(colors, gains):
     balanced[:, 2] *= 1.0 - 0.25 * violet_weight
     shadow_gain = np.clip(peak / 48.0, 0.0, 1.0)
     return balanced * shadow_gain * (1.0 - 0.35 * violet_weight[:, None])
+
+
+def sample_rectangles(frame, rectangles):
+    """Average each RGB rectangle, counting boundary pixels by their covered area."""
+    height, width = frame.shape[:2]
+    integral = np.zeros((height + 1, width + 1, 3), np.float64)
+    interior = integral[1:, 1:]
+    np.cumsum(frame, axis=0, dtype=np.float64, out=interior)
+    np.cumsum(interior, axis=1, out=interior)
+
+    def integral_at(x, y):
+        # The integral of piecewise-constant pixels is bilinear within each pixel.
+        ix, iy = x.astype(np.intp), y.astype(np.intp)
+        nx, ny = np.minimum(ix + 1, width), np.minimum(iy + 1, height)
+        dx, dy = (x - ix)[:, None], (y - iy)[:, None]
+        upper = integral[iy, ix] * (1 - dx) + integral[iy, nx] * dx
+        lower = integral[ny, ix] * (1 - dx) + integral[ny, nx] * dx
+        return upper * (1 - dy) + lower * dy
+
+    left, top, right, bottom = rectangles.T
+    total = (integral_at(right, bottom) - integral_at(right, top)
+             - integral_at(left, bottom) + integral_at(left, top))
+    area = (right - left) * (bottom - top)
+    return (total / area[:, None]).astype(np.float32)
 
 
 class BorderDetector:
@@ -132,6 +156,7 @@ class Engine(threading.Thread):
         self._prev_mode = None
         self._xfade_from = None
         self._xfade_t = 0.0
+        self._xfade_to_movie = False
         self._last_logical = None
         self._sync_prev = None
         self._capture_last_need = 0.0
@@ -344,6 +369,7 @@ class Engine(threading.Thread):
             self.audio.stop()
 
         # --- colores lógicos
+        previous_crop = self.border_crop
         if test:
             colors = self._test_pattern(L, now - test[1], test[0])
         elif mode == "sync":
@@ -360,16 +386,24 @@ class Engine(threading.Thread):
             colors = np.zeros((n, 3), np.float32)
         colors = np.asarray(colors, np.float32).reshape(n, 3)
 
-        # --- transición suave al cambiar de modo
-        key = (mode, bool(test))
-        if key != self._prev_mode:
+        # Movie sampling can light LEDs that were dark over the side bars.
+        movie = mode == "sync" and not test and self.active_sync_region == "movie"
+        key = (mode, bool(test), movie)
+        # The detected crop can settle partway through a manual switch.
+        movie_crop_changed = (movie and self._xfade_to_movie and self._xfade_from is not None
+                              and self.border_crop != previous_crop)
+        if key != self._prev_mode or movie_crop_changed:
             if self._last_logical is not None and len(self._last_logical) == n:
                 self._xfade_from = self._last_logical.copy()
                 self._xfade_t = 0.0
+                self._xfade_to_movie = movie and (movie_crop_changed or self._prev_mode == ("sync", False, False))
             self._prev_mode = key
         if self._xfade_from is not None:
             self._xfade_t += dt
-            a = min(1.0, self._xfade_t / 0.5)
+            duration = 0.9 if self._xfade_to_movie else 0.5
+            a = min(1.0, self._xfade_t / duration)
+            if self._xfade_to_movie:
+                a = a * a * (3.0 - 2.0 * a)
             colors = self._xfade_from * (1 - a) + colors * a
             if a >= 1.0:
                 self._xfade_from = None
@@ -438,45 +472,30 @@ class Engine(threading.Thread):
         elif cfg["sync_blackborder"] or region == "movie":
             y0, y1, x0, x1 = self.border.update(frame)
         self.active_sync_region = region
+        self.border_crop = (y0, y1, x0, x1, H, W)
         if region == "movie":
             # Sample just inside the video frame, past the bars and player chrome.
-            inset_y = round((y1 - y0) * 0.04)
-            inset_x = round((x1 - x0) * 0.04)
+            inset_y = (y1 - y0) * 0.04
+            inset_x = (x1 - x0) * 0.04
+            # The preview draws on an integer grid. Keep the exact inset for sampling.
+            self.border_crop = (y0 + round(inset_y), y1 - round(inset_y),
+                                x0 + round(inset_x), x1 - round(inset_x), H, W)
             y0, y1 = y0 + inset_y, y1 - inset_y
             x0, x1 = x0 + inset_x, x1 - inset_x
-        self.border_crop = (y0, y1, x0, x1, H, W)
         ch, cw = y1 - y0, x1 - x0
         if region == "top":
-            y1 = y0 + ch // 2
+            y1 = y0 + max(1, ch // 2)
         elif region == "bottom":
-            y0 = y1 - ch // 2
+            y0 = y1 - max(1, ch // 2)
         elif region == "left":
-            x1 = x0 + cw // 2
+            x1 = x0 + max(1, cw // 2)
         elif region == "right":
-            x0 = x1 - cw // 2
-        ch, cw = max(2, y1 - y0), max(2, x1 - x0)
+            x0 = x1 - max(1, cw // 2)
+        ch, cw = y1 - y0, x1 - x0
 
         depth = cfg["sync_depth"] / 100.0
-        r = L.rects(depth)
-        px0 = np.clip(x0 + np.floor(r[:, 0] * cw).astype(int), 0, W - 1)
-        px1 = np.clip(x0 + np.ceil(r[:, 2] * cw).astype(int), px0 + 1, W)
-        py0 = np.clip(y0 + np.floor(r[:, 1] * ch).astype(int), 0, H - 1)
-        py1 = np.clip(y0 + np.ceil(r[:, 3] * ch).astype(int), py0 + 1, H)
-
-        f = frame.astype(np.float32)
-        S = np.zeros((H + 1, W + 1, 3), np.float32)
-        S[1:, 1:] = f.cumsum(0).cumsum(1)
-        tot = S[py1, px1] - S[py0, px1] - S[py1, px0] + S[py0, px0]
-        area = ((py1 - py0) * (px1 - px0)).astype(np.float32)
-        if region == "movie":
-            top = L.side == TOP
-            rows, a, b = py1[top], px0[top], px1[top]
-            # The last row contributes only the fraction inside the sampling band.
-            outside = np.clip(rows - (y0 + r[top, 3] * ch), 0, 1)
-            last_row = S[rows, b] - S[rows - 1, b] - S[rows, a] + S[rows - 1, a]
-            tot[top] -= last_row * outside[:, None]
-            area[top] -= outside * (b - a)
-        c = tot / area[:, None]
+        rectangles = L.rects(depth) * (cw, ch, cw, ch) + (x0, y0, x0, y0)
+        c = sample_rectangles(frame, rectangles)
 
         g = cfg["sync_gamma"] / 10.0
         if abs(g - 1.0) > 0.01:

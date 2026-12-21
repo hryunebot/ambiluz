@@ -224,6 +224,8 @@ def main(argv=None):
                 fr = engine.preview_frame
                 device = engine.dev
                 st = {
+                    "build": __version__, "diagnostics": dict(engine.diag),
+                    "auto_view": dict(engine.auto_view),
                     "device": engine.device_msg, "model": engine.effective_model(),
                     "leds": engine.layout.n if engine.layout else 0,
                     "power": cfg["power"], "mode": cfg["mode"], "brightness": cfg["brightness"],

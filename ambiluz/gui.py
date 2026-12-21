@@ -753,7 +753,9 @@ class MainWindow(QMainWindow):
         cap = e.capture
         txt = cap.message or (_("Captura en pausa") if cap.state == "idle" else "")
         if self.cfg["sync_region"] == "auto" and cap.state == "running":
-            txt = f"{SYNC_PRESET_NAMES.get(e.active_sync_region, SYNC_PRESET_NAMES['full'])} · {txt}"
+            aspect = e.auto_view.get("aspect", "")
+            preset = SYNC_PRESET_NAMES.get(e.active_sync_region, SYNC_PRESET_NAMES["full"])
+            txt = " · ".join(x for x in (SYNC_PRESET_NAMES["auto"], preset, aspect, txt) if x)
         if cap.state == "error":
             txt = "⚠ " + txt + " — " + _("pulsa «Reintentar captura».")
         self.sync_status.setText(txt)

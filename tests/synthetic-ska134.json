@@ -1,0 +1,20 @@
+{
+  "reverse": true,
+  "brightness": 87,
+  "fps": 30,
+  "short_frames_enabled": false,
+  "wb_r": 100,
+  "wb_g": 82,
+  "wb_b": 25,
+  "sync_region": "auto",
+  "sync_smooth": 10,
+  "sync_smooth_enabled": true,
+  "sync_blackborder": false,
+  "sync_depth": 12,
+  "sync_saturation": 100,
+  "sync_gamma": 10,
+  "sync_minlevel": 2,
+  "capture_backend": "gdi",
+  "autostart": false,
+  "config_version": 2
+}

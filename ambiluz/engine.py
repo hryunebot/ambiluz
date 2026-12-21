@@ -9,6 +9,9 @@ from .i18n import _
 import numpy as np
 
 from . import models
+from .edge_monitor import EdgeMonitor
+from .desktop_dip import DesktopDipGuard
+from .aspect import AutoBorders, aspect_label
 from .audio import AudioCapture
 from .capture import ScreenCapture
 from .device import DeviceError, SerialDevice, SKA134_FRAME_LEDS, list_ports, max_fps
@@ -112,6 +115,18 @@ class BorderDetector:
         # simétrico: las bandas de cine son iguales arriba y abajo
         v = min(top, H - bottom)
         h = min(left, W - right)
+        # An alert in a corner can make one black bar appear to vanish.
+        # Only keep an established crop while the middle of both bars is dark.
+        old_v, old_bottom, old_h, old_right = self.current
+        if old_bottom + old_v == H and old_right + old_h == W:
+            if h < old_h:
+                mid = bright[H // 3:H - H // 3]
+                if not (mid[:, :old_h].any() or mid[:, W-old_h:].any()):
+                    h = old_h
+            if v < old_v:
+                mid = bright[:, W // 3:W - W // 3]
+                if not (mid[:old_v].any() or mid[H-old_v:].any()):
+                    v = old_v
         cand = (v, H - v, h, W - h)
         if cand == self.candidate:
             self.count += 1
@@ -147,6 +162,8 @@ class Engine(threading.Thread):
         self.border_crop = None
         self.active_sync_region = "full"
         self._sync_selection = None
+        self.auto_view = {}
+        self._aspect_fade = False
         self.actual_fps = 0.0
 
         self.test = None                 # (tipo, t_inicio, duración)
@@ -157,6 +174,35 @@ class Engine(threading.Thread):
         self._xfade_from = None
         self._xfade_t = 0.0
         self._xfade_to_movie = False
+        self._auto_exit = False
+        self._last_raw = None
+        self.diag = dict(held=0, blank_input=0, blackout=0, gap=0,
+                         last_blackout=None, last_gap=None, last_hold=None)
+        self._last_tx = None
+        self._was_lit = False
+        self._pending_sample = None
+        self._pending_time = 0.0
+        self._wire_history = []
+        self._edge_monitor = EdgeMonitor(self.diag)
+        self._dip_guard = DesktopDipGuard(self.diag)
+        self._before_history = []
+        self._ramp = None
+        self._grab_id = None
+        self._focus_serial = 0
+        self._focus_state = None
+        self._focus_start = None
+        self._raw_edges = []
+        self._step = "init"
+        self._previous_step = "init"
+        self._tick_time = 0.0
+        self.diag.update(aspect_changes=0, last_aspect=None, bar_holds=0)
+        self.diag.update(switches=0, last_switch=None, focus_ticks=0, events=[])
+        self.diag.update(before_pulse=0, before_upper_right=0, limited_ticks=0,
+                         last_before=None, last_before_leds=0, last_before_delta=0,
+                         last_before_output_delta=0)
+        self.diag.update(reused_pending=0, last_reuse=None, pulse=0,
+                         last_pulse=None, last_pulse_leds=0, upper_right_pulse=0,
+                         last_upper_right=None, last_pulse_delta=0, max_gap_ms=0.0)
         self._last_logical = None
         self._sync_prev = None
         self._capture_last_need = 0.0
@@ -369,6 +415,17 @@ class Engine(threading.Thread):
             self.audio.stop()
 
         # --- colores lógicos
+        if not need_capture:
+            self._pending_sample = None
+            self._wire_history.clear()
+            self._before_history.clear()
+            self._raw_edges.clear()
+            self._dip_guard.reset()
+            self._edge_monitor.reset()
+            self._last_raw = None
+            self._was_lit = False
+            self._last_tx = None
+        self._tick_time = now
         previous_crop = self.border_crop
         if test:
             colors = self._test_pattern(L, now - test[1], test[0])
@@ -392,17 +449,27 @@ class Engine(threading.Thread):
         # The detected crop can settle partway through a manual switch.
         movie_crop_changed = (movie and self._xfade_to_movie and self._xfade_from is not None
                               and self.border_crop != previous_crop)
-        if key != self._prev_mode or movie_crop_changed:
+        # A fullscreen player may change aspect without changing mode or focus.
+        aspect_changed = (mode == "sync" and not test and cfg["sync_region"] == "auto"
+                          and cfg["sync_smooth_enabled"] and self.auto_view.get("fullscreen")
+                          and previous_crop is not None and self.border_crop != previous_crop)
+        if key != self._prev_mode or movie_crop_changed or aspect_changed:
+            self._aspect_fade = bool(aspect_changed)
             if self._last_logical is not None and len(self._last_logical) == n:
                 self._xfade_from = self._last_logical.copy()
                 self._xfade_t = 0.0
                 self._xfade_to_movie = movie and (movie_crop_changed or self._prev_mode == ("sync", False, False))
+            self._auto_exit = (self._prev_mode == ("sync", False, True)
+                               and key == ("sync", False, False)
+                               and cfg["sync_region"] == "auto")
             self._prev_mode = key
         if self._xfade_from is not None:
             self._xfade_t += dt
-            duration = 0.9 if self._xfade_to_movie else 0.5
+            duration = 0.9 if self._xfade_to_movie else (0.066 if self._auto_exit else 0.5)
+            if self._aspect_fade:
+                duration = 0.133
             a = min(1.0, self._xfade_t / duration)
-            if self._xfade_to_movie:
+            if self._xfade_to_movie or self._aspect_fade:
                 a = a * a * (3.0 - 2.0 * a)
             colors = self._xfade_from * (1 - a) + colors * a
             if a >= 1.0:
@@ -418,6 +485,24 @@ class Engine(threading.Thread):
         gains = np.array([cfg["wb_r"], cfg["wb_g"], cfg["wb_b"]], np.float32) / 100.0
         balanced = sync_white_balance(colors, gains) if mode == "sync" and not test else colors * gains
         final = np.clip(balanced * (self._fade * bright), 0, 255)
+        before = final
+        enabled = (need_capture and self.dev is not None and self.dev.model == "SKA134"
+                   and n == 93 and self._fade == 1.0 and cfg["sync_smooth_enabled"]
+                   and self._grab_id is not None and dt <= 0.080)
+        self._step = "crossfade" if self._xfade_from is not None else "bypass"
+        if enabled and self._xfade_from is None:
+            group = (self._layout_key, self._unlock_generation, cfg["monitor"],
+                     cfg["sync_region"], self.active_sync_region, bright, tuple(gains))
+            final = self._smooth_local(final, now, group)
+        else:
+            self._ramp = None
+        if enabled:
+            focus_key = (self._layout_key, self._unlock_generation, cfg["monitor"],
+                         cfg["sync_region"], bright, tuple(gains))
+            final = self._on_switch(final, now, focus_key)
+        else:
+            self._focus_state = None
+            self._focus_start = None
         self.preview_colors = final
 
         if self.dev is None:
@@ -437,38 +522,267 @@ class Engine(threading.Thread):
             sent = self.dev.send_frame(data, now, allow_short=allow_short)
             if sent:
                 self._last_wire_context = context
+                if need_capture:
+                    stamp = time.monotonic()
+                    lit = bool(phys.max() > 2.5)
+                    if self._was_lit and not lit:
+                        self.diag["blackout"] += 1
+                        self.diag["last_blackout"] = time.strftime("%H:%M:%S")
+                    if self._last_tx is not None and stamp - self._last_tx > max(0.12, 3 / max(5, cfg["fps"])):
+                        self.diag["gap"] += 1
+                        self.diag["last_gap"] = time.strftime("%H:%M:%S")
+                    if self._last_tx is not None:
+                        self.diag["max_gap_ms"] = max(self.diag["max_gap_ms"], round(1000 * (stamp - self._last_tx), 1))
+                    self._last_tx, self._was_lit = stamp, lit
+                    if self.dev and self.dev.model == "SKA134" and n == 93 and sent == n:
+                        prior = data
+                        if before is not final:
+                            rgb = before[L.perm][:, CHANNELS.get(color_order, CHANNELS["RGB"])]
+                            prior = np.rint(rgb).astype(np.uint8).tobytes()
+                        self._watch_wire(prior, stamp, before=True, actual=data)
+                        self._watch_wire(data, stamp)
+                        self._edge_monitor.watch(data, stamp, L, self._grab_id,
+                                                 self.active_sync_region, self._step, self._raw_edges,
+                                                 self.auto_view.get("fullscreen"))
+                        self._previous_step = self._step
+                    else:
+                        self._edge_monitor.reset()
+                        self._wire_history.clear()
+                        self._before_history.clear()
             return sent
         except (DeviceError, OSError) as e:
             self._close_device(f"{_('Desconectado')} ({e}); {_('reintentando…')}")
             self.next_connect = now + 1.0
 
     # ------------------------------------------------------ sincronización
+    @staticmethod
+    def _side_counts(mask):
+        # Logical L-shaped halves share only the centre LED on the top edge.
+        mid = len(mask) // 2
+        left = np.count_nonzero(mask[:mid+1])
+        right = np.count_nonzero(mask[mid:])
+        result = np.empty(len(mask), dtype=np.int16)
+        result[:mid] = left
+        result[mid] = max(left, right)
+        result[mid+1:] = right
+        return result
+
+    def _on_switch(self, target, now, key):
+        state = self._focus_state
+        if state is None or state[0] != key:
+            self._focus_start = None
+            self._focus_state = (key, self._focus_serial, target, target)
+            return target
+        _, serial, previous, anchor = state
+        if serial != self._focus_serial:
+            self._focus_start = now
+            anchor = previous
+            self.diag["switches"] += 1
+            self.diag["last_switch"] = time.strftime("%H:%M:%S")
+        age = now - self._focus_start if self._focus_start is not None else 1.0
+        if age < 0.220:
+            # Keep sending full packets even while Windows changes focus.
+            self.diag["focus_ticks"] += 1
+            weight = max(0.0, (age - 0.115) / 0.105)
+            weight = weight**2 * (3.0 - 2.0 * weight)
+            self._step = "hold" if weight == 0 else "blend"
+            output = anchor + (target - anchor) * weight
+        else:
+            output = target
+            anchor = target
+        self._focus_state = (key, self._focus_serial, output, anchor)
+        return output
+
+    def _smooth_local(self, target, now, group):
+        """Ramp short changes after white balance, keeping normal cuts responsive."""
+        self._step = "steady"
+        state = self._ramp
+        self._ramp = (group, target, np.full(len(target), -1.0), self._grab_id, target)
+        if state is None or group != state[0]:
+            return target
+        _, anchor, started, last_grab, previous = state
+        delta = np.abs(target - anchor).max(axis=1)
+        # Count each side independently. Pass uniform cuts, but do not bypass
+        # protection of the opposite corner when a half-screen window repaints.
+        count = self._side_counts(delta >= 18)
+        wide = count > len(target) * 0.43
+        if np.count_nonzero(delta >= 18) > len(target)*0.75 and np.ptp(target, axis=0).max() < 6:
+            self._step = "uniform"
+            return target
+        if target.max() <= 3:
+            self._step = "black"
+            return target
+        active = started >= 0
+        fresh = (delta >= 18) & ~active
+        if wide.any():
+            self._step = "wide"
+            diff = target - anchor
+            mid = len(target)//2
+            for half in (slice(0, mid), slice(mid, None)):
+                if wide[half].any():
+                    med = np.median(diff[half], axis=0)
+                    typical = np.abs(diff[half] - med).max(axis=1) < 9
+                    skip = wide[half] & typical
+                    fresh[half] &= ~skip
+                    active[half] &= ~skip
+        releasing = self._dip_guard.releasing
+        if releasing is not None:
+            active &= ~releasing
+            fresh &= ~releasing
+        started[fresh] = now
+        age = now - started
+        keep = ((active & (delta > 9)) | fresh) & (age < 0.14)
+        if not keep.any():
+            return target
+        # One common fraction per LED keeps the hue of the transition intact.
+        # A large, persistent highlight should remain quickly visible.
+        fraction = np.interp(age[keep], [0, 1/30, 2/30, 3/30, 4/30],
+                             [0.07, 0.16, 0.28, 0.62, 1.0])
+        fast = np.clip((delta[keep] - 62.0) / 100.0, 0.0, 0.58)
+        # Preserve responsiveness for a very small cursor/highlight. A wider
+        # flash is more visible and needs the full ramp.
+        fast = np.maximum(fast, 0.40 * np.clip((13 - count[keep]) / 7, 0.0, 1.0))
+        fraction += (1.0 - fraction) * fast
+        result = target.copy()
+        result[keep] = anchor[keep] + (target[keep] - anchor[keep]) * fraction[:, None]
+        if self._grab_id == last_grab:
+            result = previous.copy()
+        next_anchor = target.copy()
+        next_anchor[keep] = anchor[keep]
+        started[~keep] = -1.0
+        self._ramp = (group, next_anchor, started, self._grab_id, result)
+        self._step = "local" if not wide.any() else "mixed"
+        self.diag["limited_ticks"] += 1
+        return result
+
+    def _watch_wire(self, data, stamp, before=False, actual=None):
+        """Flag a short excursion and return in RGB sent to the serial driver.
+        Nothing about the screen, window names or RGB values is written to disk.
+        """
+        samples = self._before_history if before else self._wire_history
+        current = np.frombuffer(data, np.uint8).reshape(93, 3).astype(np.int16)
+        if len(samples) >= 2:
+            previous = samples[-1][1]
+            events = np.zeros(93, dtype=bool)
+            delta = 0
+            remaining = 0
+            if before:
+                sent = np.frombuffer(actual, np.uint8).reshape(93, 3).astype(np.int16)
+            # Detect a return within 1-3 transmitted frames. The end points
+            # must agree, so a sustained change of window alone won't count.
+            for index, (old_time, old) in enumerate(samples[:-1]):
+                if stamp - old_time > 0.170:
+                    continue
+                same = np.abs(current - old).max(axis=1) <= 10
+                excess = np.maximum(previous - np.maximum(old, current),
+                                    np.minimum(old, current) - previous).max(axis=1)
+                flagged = same & (excess >= 30)
+                if before and flagged.any() and len(self._wire_history) == len(samples):
+                    first = self._wire_history[index][1]
+                    last = self._wire_history[-1][1]
+                    residual = np.maximum(last - np.maximum(first, sent),
+                                          np.minimum(first, sent) - last).max(axis=1)
+                    remaining = max(remaining, int(residual[flagged].max()))
+                events |= flagged
+                delta = max(delta, int(np.where(same, excess, 0).max()))
+            if events.any():
+                ids = np.flatnonzero(events)
+                item = dict(time=time.strftime("%H:%M:%S"), stage="before" if before else "sent",
+                            leds=int(ids.size), lo=int(ids[0]), hi=int(ids[-1]),
+                            corner=bool(events[17:27].any()), delta=delta, step=self._step, peak_step=self._previous_step,
+                            area=self.active_sync_region)
+                if self._focus_start is not None:
+                    item["since_switch_ms"] = int((self._tick_time - self._focus_start) * 1000)
+                    if not 0 <= item["since_switch_ms"] < 2000:
+                        item.pop("since_switch_ms")
+                if self._raw_edges:
+                    spans = np.ptp(np.stack([x for t,x in self._raw_edges]), axis=0).max(axis=1)
+                    item.update(raw_left=int(round(spans[47:].max())),
+                                raw_right=int(round(spans[:46].max())),
+                                raw_corner=int(round(spans[17:27].max())),
+                                raw_same_leds=int(round(spans[ids].max())))
+                if before:
+                    item["remaining"] = remaining
+                self.diag["events"] = (self.diag["events"] + [item])[-8:]
+            if events.any() and before:
+                self.diag["before_pulse"] += 1
+                self.diag["before_upper_right"] += int(events[17:27].any())
+                self.diag["last_before"] = time.strftime("%H:%M:%S")
+                self.diag["last_before_leds"] = int(events.sum())
+                self.diag["last_before_delta"] = delta
+                self.diag["last_before_output_delta"] = remaining
+            elif events.any():
+                when = time.strftime("%H:%M:%S")
+                self.diag["pulse"] += 1
+                self.diag["last_pulse"] = when
+                self.diag["last_pulse_leds"] = int(events.sum())
+                self.diag["last_pulse_delta"] = delta
+                if events[17:27].any():
+                    self.diag["upper_right_pulse"] += 1
+                    self.diag["last_upper_right"] = when
+        samples.append((stamp, current))
+        del samples[:-4]
+
     def _sync(self, L, dt):
         cfg = self.cfg
         n = L.n
-        frame = self.capture.poll()
+        frame, sequence, fullscreen, self._focus_serial = self.capture.sync_snapshot()
+        self._grab_id = sequence if frame is not None else None
         if frame is None:
+            self._dip_guard.reset()
+            self._pending_sample = None
+            self._last_raw = None
             prev = self._sync_prev if self._sync_prev is not None else np.zeros((n, 3), np.float32)
             self._sync_prev = prev * math.exp(-dt * 0.5)
             return self._sync_prev
         self.preview_frame = frame
         H, W = frame.shape[:2]
         region = cfg["sync_region"]
-        selection = (region, region == "auto" and self.capture.fullscreen)
+        selection = (region, region == "auto" and fullscreen)
+        token = (sequence, selection, self._layout_key)
+        if self._pending_sample == token and self._sync_prev is not None:
+            self._pending_time += dt
+            if (self._pending_time < 0.080 and cfg["power"] and cfg["sync_smooth_enabled"]
+                    and not self._dip_guard.deadline_due(self._tick_time)
+                    and not self.locked and not self.sleeping and len(self._sync_prev) == n):
+                # Keep sending full packets. A duplicate capture is not an
+                # independent confirmation. Bound the wait for static DXGI.
+                self.diag["reused_pending"] += 1
+                self.diag["last_reuse"] = time.strftime("%H:%M:%S")
+                return self._sync_prev
+        self._pending_sample = None
         if selection != self._sync_selection:
-            self.border = BorderDetector()
-            self._sync_prev = None
+            self._dip_guard.reset()
+            self.border = AutoBorders() if selection[1] else BorderDetector()
+            self.auto_view = {}
+            if self._sync_selection is None or self._sync_selection[0] != region:
+                self._sync_prev = None
+                self._last_raw = None
             self._sync_selection = selection
 
         y0, y1, x0, x1 = 0, H, 0, W
         if region == "auto":
             region = "full"
             if selection[1]:
-                bounds = self.border.update(frame)
-                top, _, left, _ = bounds
-                if top >= max(2, H * 0.04) or left >= max(2, W * 0.04):
+                old_bounds = self.border.current or (0,H,0,W)
+                bounds = self.border.update(frame, sequence, dt, cfg["sync_smooth_enabled"])
+                self.auto_view = dict(fullscreen=True,
+                                      aspect=aspect_label(bounds, (H,W), self.capture.screen_size),
+                                      bounds=bounds, grid=(W,H), pending=self.border.count)
+                if bounds != old_bounds:
+                    self.diag["aspect_changes"] += 1
+                    self.diag["last_aspect"] = time.strftime("%H:%M:%S")
+                    self._ramp = None
+                    self._last_raw = None
+                if (self.border.hold and self._sync_prev is not None and len(self._sync_prev)==n
+                        and not self.locked and not self.sleeping and cfg["power"]):
+                    self.diag["bar_holds"] += 1
+                    return self._sync_prev
+                if bounds != (0,H,0,W):
                     y0, y1, x0, x1 = bounds
                     region = "movie"
+            else:
+                self.auto_view = dict(fullscreen=False, bounds=(0,H,0,W), grid=(W,H))
         elif cfg["sync_blackborder"] or region == "movie":
             y0, y1, x0, x1 = self.border.update(frame)
         self.active_sync_region = region
@@ -496,6 +810,11 @@ class Engine(threading.Thread):
         depth = cfg["sync_depth"] / 100.0
         rectangles = L.rects(depth) * (cw, ch, cw, ch) + (x0, y0, x0, y0)
         c = sample_rectangles(frame, rectangles)
+        if n == 93 and cfg["power"] and self.dev is not None and self.dev.model == "SKA134":
+            # Keep only recent edge averages in memory, before calibration.
+            stamp = time.monotonic()
+            self._raw_edges.append((stamp, c[L.perm].copy()))
+            self._raw_edges = [x for x in self._raw_edges[-9:] if stamp-x[0] < 0.26]
 
         g = cfg["sync_gamma"] / 10.0
         if abs(g - 1.0) > 0.01:
@@ -507,6 +826,66 @@ class Engine(threading.Thread):
         lvl = cfg["sync_minlevel"] * 2.55
         c[c.max(axis=1) < lvl] = 0
 
+        # A tab repaint can black out an entire panel while the window
+        # handle stays the same. Check it before delayed/local smoothing.
+        if (cfg["sync_region"] == "auto" and not fullscreen and region == "full"
+                and cfg["sync_smooth_enabled"] and self.dev is not None
+                and self.dev.model == "SKA134" and n == 93 and dt <= 0.080
+                and self._fade >= 1.0 and cfg["power"] and self.test is None
+                and not self.locked and not self.sleeping and self._xfade_from is None):
+            context = (self._layout_key, self._unlock_generation, cfg["monitor"], H, W)
+            c = self._dip_guard.apply(c, self._tick_time, context, L.side)
+        else:
+            self._dip_guard.reset()
+
+        # Confirm abrupt local changes on a fresh capture. A normal scene cut
+        # changes many zones and goes through immediately. No frame history on disk.
+        raw = c
+        previous = self._last_raw
+        blank = float(c.max()) <= 5.0
+        if blank:
+            self.diag["blank_input"] += 1
+        if (cfg["sync_smooth_enabled"] and self.dev is not None
+                and self.dev.model == "SKA134" and n == 93
+                and previous is not None and previous.shape == c.shape
+                and self._sync_prev is not None and self._sync_prev.shape == c.shape
+                and dt <= 0.080 and not self.locked and not self.sleeping and cfg["power"]):
+            transition = (np.abs(raw - previous).max(axis=1) > 18)
+            # A page reload may leave the browser sidebar or title bar dark.
+            white_flash = (raw.mean() > previous.mean() + 60 and previous.mean() < 150
+                           and self._sync_prev.mean() < 150
+                           and np.count_nonzero(raw.min(axis=1) >= 220) >= n // 2)
+            white = self._dip_guard.white_hold
+            # Keep the legacy first-frame check for a whole page. On split
+            # desktops the other window must still be free to change color.
+            if white is not None and np.count_nonzero(white) < n * .65:
+                white_flash = False
+            if white_flash or (blank and previous.max() > 18 and self._sync_prev.max() > 18):
+                c = self._sync_prev.copy()
+            elif transition.any():
+                # Do not let activity in one half disable confirmation in the other.
+                transition &= self._side_counts(transition) <= n // 5
+                stable = (np.abs(previous - self._sync_prev).max(axis=1) < 10)
+                # Include partial boundary pixels from the same UI element.
+                neighbors = transition.copy()
+                neighbors[1:] |= transition[:-1]
+                neighbors[:-1] |= transition[1:]
+                hold = neighbors & stable
+                if self._dip_guard.releasing is not None:
+                    hold &= ~self._dip_guard.releasing
+                if hold.any():
+                    c = raw.copy()
+                    c[hold] = self._sync_prev[hold]
+            if white is not None:
+                if c is raw:
+                    c = raw.copy()
+                c[white] = self._sync_prev[white]
+            if c is not raw:
+                self._pending_sample = token
+                self._pending_time = 0.0
+                self.diag["held"] += 1
+                self.diag["last_hold"] = time.strftime("%H:%M:%S")
+        self._last_raw = raw
         if cfg["sync_smooth_enabled"] and self._sync_prev is not None and len(self._sync_prev) == n:
             s = cfg["sync_smooth"] / 100.0
             if region == "movie":

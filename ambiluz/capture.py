@@ -260,6 +260,8 @@ class ScreenCapture:
         self.message = ""
         self.frame = None
         self.frame_count = 0
+        self.screen_size = None
+        self.focus_serial = 0
         self.backend_name = ""
         self.fullscreen = False
         self._lock = threading.Lock()
@@ -310,6 +312,15 @@ class ScreenCapture:
             self.fullscreen = False
         self._wake.set()
 
+    def snapshot(self):
+        """Read a consistent sample even if the grabber publishes between ticks."""
+        with self._lock:
+            return self.frame, self.frame_count, self.fullscreen
+
+    def sync_snapshot(self):
+        with self._lock:
+            return self.frame, self.frame_count, self.fullscreen, self.focus_serial
+
     def poll(self):
         """Latest frame (H, W, 3) uint8 RGB or None."""
         with self._lock:
@@ -339,8 +350,8 @@ class ScreenCapture:
             raise CaptureError("; ".join(errors)) from e
 
     def _run(self):
-        next_fullscreen_probe = 0.0
         backend, cur_gen, fails, dxgi_fails = None, None, 0, 0
+        previous_window = None
         W = self.WIDTH
         H = 8
         while True:
@@ -357,6 +368,7 @@ class ScreenCapture:
                     self._wake.clear()
                     continue
                 cur_gen = gen
+                previous_window = None
             t0 = time.perf_counter()
             try:
                 if backend is None:
@@ -365,17 +377,26 @@ class ScreenCapture:
                     backend = self._open(mon, skip_dxgi=dxgi_fails >= 3 or mon[0] in self._dxgi_bad)
                     W, H = small_size(mon[3], mon[4], self.WIDTH)
                     self.backend_name = backend.name
-                    next_fullscreen_probe = 0.0
                     self._set(gen, "running", f"{_('Capturando pantalla')} {_short_name(mon[0])} "
                                               f"({mon[3]}×{mon[4]}) · {backend.name}")
-                if self.cfg["sync_region"] == "auto" and t0 >= next_fullscreen_probe:
-                    self.fullscreen = foreground_is_fullscreen(mon)
-                    next_fullscreen_probe = t0 + 0.25
                 img = backend.grab()
+                # Only a change counter leaves the capture worker. No window titles.
+                window = _user32.GetForegroundWindow()
+                fullscreen = self.cfg["sync_region"] == "auto" and foreground_is_fullscreen(mon)
+                if img is None:
+                    with self._lock:
+                        if gen == self._gen and self._want:
+                            self.fullscreen = fullscreen
                 if img is not None:
                     small = img if backend.small else downscale(img, W, H)
                     with self._lock:
                         if gen == self._gen and self._want:
+                            self.fullscreen = fullscreen
+                            if window:
+                                if previous_window and previous_window != window:
+                                    self.focus_serial += 1
+                                previous_window = window
+                            self.screen_size = (mon[3], mon[4])
                             self.frame = small
                             self.frame_count += 1
                 if fails:

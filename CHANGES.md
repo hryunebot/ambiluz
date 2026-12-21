@@ -3,6 +3,22 @@
 Fork of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, Noel Alarcón),
 GPL-3.0-or-later. Changes made in December 2026.
 
+## 1.0.0+hryu4 (candidate, 2026-12-21)
+
+- On the 93-LED SKA134, Auto with smoothing now holds sudden near-black drops affecting at least four LEDs on one side of the desktop for up to 180 ms. A lasting change fades in over the next 85 ms. A genuinely dark panel can therefore take longer to show.
+- A steep fall through neutral gray gets a 60 ms grace period to detect a two-step repaint. Uniform dark scenes pass through the existing filters.
+- On the same desktop preset, broad patches of near-white appearing abruptly are held for up to 90 ms. This filters short reload flashes while keeping a colored window on the opposite side responsive.
+- This extra hold is bypassed for fullscreen video, an entirely dark perimeter, power-off, sleep and lock. The previous sync filters still apply.
+- The status command now reports per-edge brightness events in the outgoing LED data and counts protected dips. These figures describe the software output, not a measurement of the physical LEDs.
+- Includes the fullscreen aspect detection and focus transition improvements from hryu3.
+
+## 1.0.0+hryu3 (candidate, 2026-12-19)
+
+- Fullscreen Auto detects pillarboxing and letterboxing, including aspect changes in the same player. With smoothing enabled it confirms three distinct captures, holds the preceding color while bars appear, then blends for about 133 ms. The label is an estimate from the detected picture area.
+- On SKA134 with 93 LEDs and smoothing enabled, brief changes in each half are checked independently. A window focus change holds the previous output for 115 ms and blends to the new colors for another 105 ms.
+- The status command reports the current crop and aggregate counters. No recording is required. Test coverage includes a simulated strip, repeated captures, playback controls, dark frames and abrupt format changes.
+- Device discovery, startup preferences, installer and other hardware defaults remain as in hryu2. The test preset is a fixture only. This candidate has not been verified on a physical strip.
+
 ## 1.0.0+hryu2 (2026-12-11)
 
 - **Exact zone sampling**: each LED averages its screen rectangle by covered area (pixels on a zone's edge count

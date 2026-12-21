@@ -1,0 +1,688 @@
+{
+  "before_version": "2.0.0+studio.1",
+  "after_version": "2.0.1+prism.1",
+  "scenarios": {
+    "late_focus_now_0": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "ecc7d992ccd8e5d266610c26a20ca771036d6e09532c164623f56c75e494d763",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 5,
+        "peak": 53,
+        "peak_left": 53,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "7b02c435b0c8c999c2d1b21a13ab1ff4917d9ca218a368aa91bfdc83517f0e0f",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 1,
+        "peak_left": 1,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "late_focus_now_40": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          29,
+          29,
+          29,
+          29,
+          29,
+          51,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "3bc713c064b40bc2beb745cce267903470104c41b510e87b1580a53b252acd67",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 5,
+        "peak": 24,
+        "peak_left": 24,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "07805469e30ae1e6e4cf3911a5056510bada57a03c81a68c38a2ca2d1c088e46",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 1,
+        "peak_left": 1,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "late_focus_early_0": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          48,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "ecc7d992ccd8e5d266610c26a20ca771036d6e09532c164623f56c75e494d763",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 5,
+        "peak": 53,
+        "peak_left": 53,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "d2c258f814c565867585fd1cadd7b9d1da3a1823b096879fe62f7c5910bbbdbe",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 7,
+        "peak_left": 7,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "late_focus_early_40": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          29,
+          29,
+          29,
+          29,
+          29,
+          51,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "3bc713c064b40bc2beb745cce267903470104c41b510e87b1580a53b252acd67",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 5,
+        "peak": 24,
+        "peak_left": 24,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "b2c4496b65f2655f4fc3cece5a7da1874cb251371c0bc4c8fcda798bdf7a9c62",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 9,
+        "peak_left": 3,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "late_once_0": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          0,
+          48,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "e81a63b5acc8127dc1343e45e1a5e54c1b878dc2945fdd89e898673792f248da",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 1,
+        "peak": 53,
+        "peak_left": 53,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "2b2d7f060c081a28d3d1c176cee9d42dec2662286c36e1165beb6a99947e13d2",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 0,
+        "peak_left": 0,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "late_once_40": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          29,
+          51,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "1f7e8ef6869c7c309cab967d825b64066630d81d695ecea942c989d82f9336a8",
+        "events": 1,
+        "first_hot_tick": 0,
+        "outlying_ticks": 1,
+        "peak": 24,
+        "peak_left": 24,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 1,
+        "reused_ticks": 0,
+        "packet_sha256": "2b2d7f060c081a28d3d1c176cee9d42dec2662286c36e1165beb6a99947e13d2",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 0,
+        "peak_left": 0,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "duplicate_40_wide": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          32,
+          29,
+          29,
+          29,
+          29,
+          51,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "4d328d376521579a3265ff37ddac752da4b3a087f1cef60f762bb4b9f993c685",
+        "events": 1,
+        "first_hot_tick": 1,
+        "outlying_ticks": 4,
+        "peak": 24,
+        "peak_left": 24,
+        "left_leds_over": 18,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53,
+          53
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 4,
+        "packet_sha256": "b6de72f1d5606fba383e2ae9f0ed9a45453e9ce24d451e435919acc1b59950f5",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 8,
+        "peak_left": 2,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 18,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "duplicate_40_local": {
+      "before": {
+        "base": [
+          174,
+          143,
+          44
+        ],
+        "first_led83": [
+          174,
+          174,
+          174,
+          174,
+          174,
+          75,
+          164,
+          173,
+          174,
+          174
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 2,
+        "packet_sha256": "a8ab1c7695a373833ea488c9bcbbe0718cfc7f670f81c61a7bba392305c64eb0",
+        "events": 1,
+        "first_hot_tick": 5,
+        "outlying_ticks": 1,
+        "peak": 99,
+        "peak_left": 99,
+        "left_leds_over": 10,
+        "input_left_fully_covered": 10,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "after": {
+        "base": [
+          174,
+          143,
+          44
+        ],
+        "first_led83": [
+          174,
+          174,
+          174,
+          174,
+          174,
+          174,
+          174,
+          174,
+          174,
+          174
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 4,
+        "packet_sha256": "1a1b32e134957c40a1d51ddfbadc08df4be3fc193be870b87f04eb1f8da2bfc7",
+        "events": 0,
+        "first_hot_tick": null,
+        "outlying_ticks": 0,
+        "peak": 0,
+        "peak_left": 0,
+        "left_leds_over": 0,
+        "input_left_fully_covered": 10,
+        "right_peak": 0,
+        "final_delta": 0
+      },
+      "terminal_max_delta": 0
+    },
+    "real_black": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "4b61f41330547bc1fe002afc89d270bb165060254f6491c53f78ec50b43895c5",
+        "t90_tick": 0,
+        "t90_ms": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "1c5ab01a56ba3076faa98dcdb8ff584be5562dc2f57d84915996fde87e837511",
+        "t90_tick": 1,
+        "t90_ms": 33
+      },
+      "terminal_max_delta": 0
+    },
+    "real_white": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          222,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "62e9dece043d72729f5e929f4779e9c4af98bbfbcb9adf0f776741037a96842e",
+        "t90_tick": 0,
+        "t90_ms": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          53,
+          206,
+          220,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222,
+          222
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "3313c4073f95e9472051e8108036dd84514bdb177374216a0ff70f616c8297a8",
+        "t90_tick": 1,
+        "t90_ms": 33
+      },
+      "terminal_max_delta": 0
+    },
+    "film_cut": {
+      "before": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "b141b821c7d7c415fbd7ab3db5387baaa7dcd972f12c6427696a018d6b094314",
+        "t90_tick": 0,
+        "t90_ms": 0
+      },
+      "after": {
+        "base": [
+          53,
+          44,
+          13
+        ],
+        "first_led83": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "focus_switches": 0,
+        "reused_ticks": 0,
+        "packet_sha256": "b141b821c7d7c415fbd7ab3db5387baaa7dcd972f12c6427696a018d6b094314",
+        "t90_tick": 0,
+        "t90_ms": 0
+      },
+      "terminal_max_delta": 0
+    }
+  },
+  "events": {
+    "before": 8,
+    "after": 0
+  },
+  "script_sha256": "efbbb8cd20461d5d00ddbcb7ec5c36b55921918969e25b1ac7209089ccb3fd6d",
+  "profile_sha256": "e50ae0c7cd52bc7dfb04374ef40e38734c1a70eada0832082eaa8b87c92af248",
+  "errors": [],
+  "before_sha256": "34a188bae5ecaa06e9a4b4792d69e832a4839b7dd74a82b7e7865368ce168401",
+  "after_sha256": "4267347402a8b5c2d1006acec1bdcb9d0608d1581d2358c1489c2bba87ad6b9a"
+}

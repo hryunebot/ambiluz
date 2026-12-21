@@ -1,0 +1,31 @@
+{
+  "input_sha256": "f98f634f6c91b044d22df76b8db33bfb11023555246f80e1346d329e085af0ff",
+  "script_sha256": "c31049ce6af73d0e6ae4925ffd910d2841bf6ee06d0149e10572b041d8bc8afc",
+  "kind": "Supplemental no-sleep synthetic. Times are logical elapsed stimulus time, not CPU or wire latency.",
+  "stats": {
+    "baseline": {
+      "transients": 24,
+      "with_excursion": 17,
+      "excursions": 17,
+      "persistent": 0,
+      "median_peak": 40.5,
+      "valid_responses": 24,
+      "t10_median_ms": 33.333,
+      "t10_p95_ms": 33.333,
+      "t90_median_ms": 166.667,
+      "t90_p95_ms": 166.667
+    },
+    "src": {
+      "transients": 24,
+      "with_excursion": 0,
+      "excursions": 0,
+      "persistent": 0,
+      "median_peak": 10.5,
+      "valid_responses": 24,
+      "t10_median_ms": 33.333,
+      "t10_p95_ms": 66.667,
+      "t90_median_ms": 166.667,
+      "t90_p95_ms": 166.667
+    }
+  }
+}

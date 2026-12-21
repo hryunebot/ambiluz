@@ -1,0 +1,227 @@
+{
+  "format": "ambiluz-synthetic-1",
+  "fps": 30,
+  "width": 3440,
+  "height": 1440,
+  "frame_shape": [
+    602,
+    66,
+    160,
+    3
+  ],
+  "meta": [
+    "seconds",
+    "capture_id",
+    "focus_id",
+    "fullscreen",
+    "missing"
+  ],
+  "synthetic": true,
+  "sha256": "cec0031353b21d2346fffe9aea000965b895a378077f035d19dedf5b97dbb050",
+  "scenes": [
+    {
+      "id": "scroll",
+      "stable": "right",
+      "note": "Bright and dark text rows move up the left pane. Only the untouched right edge is scored.",
+      "start": 0,
+      "onset": 24,
+      "stop": 48,
+      "response": null,
+      "end": 60
+    },
+    {
+      "id": "thumbnails",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 60,
+      "onset": 72,
+      "stop": 75,
+      "response": null,
+      "end": 87
+    },
+    {
+      "id": "notification",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 87,
+      "onset": 99,
+      "stop": 101,
+      "response": null,
+      "end": 113
+    },
+    {
+      "id": "notification_dark",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 113,
+      "onset": 125,
+      "stop": 129,
+      "response": null,
+      "end": 141
+    },
+    {
+      "id": "tab_18_of_21",
+      "stable": "all",
+      "note": "A synthetic 157 ms repaint, sampled at 30 Hz. Samples at 0..133.3 ms are dark. First restored sample at 166.7 ms. One additional zone has only 3/22 coverage.",
+      "start": 141,
+      "onset": 153,
+      "stop": 158,
+      "response": null,
+      "end": 170
+    },
+    {
+      "id": "reload_white",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 170,
+      "onset": 182,
+      "stop": 185,
+      "response": null,
+      "end": 197
+    },
+    {
+      "id": "reload_black",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 197,
+      "onset": 209,
+      "stop": 211,
+      "response": null,
+      "end": 223
+    },
+    {
+      "id": "reload_corner",
+      "stable": "all",
+      "note": "Short overlay on an otherwise unchanged desktop. The intended bias is to suppress this excursion.",
+      "start": 223,
+      "onset": 235,
+      "stop": 238,
+      "response": null,
+      "end": 250
+    },
+    {
+      "id": "vmware_close",
+      "stable": "right",
+      "note": "Close a left-half window with focus change. Right-side change is unwanted. Fullscreen remains false.",
+      "start": 250,
+      "onset": 262,
+      "stop": 264,
+      "response": "left",
+      "end": 283
+    },
+    {
+      "id": "vmware_close_and_popup",
+      "stable": "right",
+      "note": "Close a left-half window with focus change. Right-side change is unwanted. Fullscreen remains false.",
+      "start": 283,
+      "onset": 295,
+      "stop": 297,
+      "response": "left",
+      "end": 316
+    },
+    {
+      "id": "duplicate_capture",
+      "stable": "all",
+      "note": "One popup sample, then two repeats with the same capture ID.",
+      "start": 316,
+      "onset": 328,
+      "stop": 331,
+      "response": null,
+      "end": 343
+    },
+    {
+      "id": "missing_capture",
+      "stable": "all",
+      "note": "Two missing captures on a static desktop.",
+      "start": 343,
+      "onset": 355,
+      "stop": 357,
+      "response": null,
+      "end": 369
+    },
+    {
+      "id": "late_capture",
+      "stable": "all",
+      "note": "Inject an extra 120 ms stop before a one-sample popup. This gap is excluded from normal cadence statistics.",
+      "start": 369,
+      "onset": 381,
+      "stop": 382,
+      "response": null,
+      "end": 394
+    },
+    {
+      "id": "real_white",
+      "stable": "none",
+      "note": "Sustained legitimate full-field change.",
+      "start": 394,
+      "onset": 406,
+      "stop": 406,
+      "response": "all",
+      "end": 423
+    },
+    {
+      "id": "real_black",
+      "stable": "none",
+      "note": "Sustained legitimate full-field change.",
+      "start": 423,
+      "onset": 435,
+      "stop": 435,
+      "response": "all",
+      "end": 452
+    },
+    {
+      "id": "film_cut",
+      "stable": "none",
+      "note": "Sustained legitimate full-field change.",
+      "start": 452,
+      "onset": 464,
+      "stop": 464,
+      "response": "all",
+      "end": 481
+    },
+    {
+      "id": "film_black",
+      "stable": "none",
+      "note": "Sustained legitimate full-field change.",
+      "start": 481,
+      "onset": 493,
+      "stop": 493,
+      "response": "all",
+      "end": 510
+    },
+    {
+      "id": "true_dark_panel",
+      "stable": "right",
+      "note": "Left panel becomes black and stays black. Right edge must not change.",
+      "start": 510,
+      "onset": 522,
+      "stop": 522,
+      "response": "left",
+      "end": 542
+    },
+    {
+      "id": "aspect_changes",
+      "stable": "all",
+      "note": "Same gray picture with side bars. 3440x1440 to 4:3 to 16:9 to 3440x1440.",
+      "start": 542,
+      "onset": 554,
+      "formats": [
+        [
+          554,
+          "4:3"
+        ],
+        [
+          566,
+          "16:9"
+        ],
+        [
+          578,
+          "3440×1440"
+        ]
+      ],
+      "stop": 590,
+      "response": null,
+      "end": 602
+    }
+  ]
+}

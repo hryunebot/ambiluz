@@ -3,6 +3,21 @@
 Fork of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, Noel Alarcón),
 GPL-3.0-or-later. Changes made in December 2026.
 
+## 2.0.2+prism.1 — Ambiluz Prism (2026-12-21)
+
+The fork was reorganised as **Ambiluz Prism**: the driver and connection are separated from the source, geometry,
+color processing and time filters. The app is now a portable folder (`Start.cmd`, Python runtime in the release build)
+and no longer installs itself or adds autostart. Source layout: `src/ambiluz` (app), `src/tests`, `bench/` (replay
+benchmarks), `measurements/` (saved results), `baseline/` (the previous build used for paired comparisons).
+
+- 2.0.0: setup wizard, four profiles, calibration import/export, live counters, per-side output diagnostics, "It blinked!"
+  capture of the last five seconds and an offline trace viewer. In a paired replay of 19 scenarios, flashes went from 5 to 0
+  and late-tick jumps from 131 to 0.
+- 2.0.1: *Anime* sampling with an inner band per zone; *Color by video…* (phone recording → per-hue corrections, local FFmpeg).
+- 2.0.2: *Auto → Sites…* chooses *Anime* or *Edges* from the domain of the active Opera window and local rules.
+  Only a match flag and a fixed reason are kept; addresses and titles are not stored or logged.
+- Not verified with this version: a live Opera session and the physical SKA134 strip.
+
 ## 1.0.0+hryu4 (candidate, 2026-12-21)
 
 - On the 93-LED SKA134, Auto with smoothing now holds sudden near-black drops affecting at least four LEDs on one side of the desktop for up to 180 ms. A lasting change fades in over the next 85 ms. A genuinely dark panel can therefore take longer to show.

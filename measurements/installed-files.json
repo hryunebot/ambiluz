@@ -1,0 +1,177 @@
+[
+  {
+    "path": "ambiluz\\__init__.py",
+    "sha256": "0D97F199AF9B60AB3D1B158DD03D241ABA7A029D6F7FFA409132653D84D79F6F",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\__main__.py",
+    "sha256": "44B925F760B24CA4B3D4F94A867F9C4D986CEFE45F2865B0270CFFB8143588BD",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\aspect.py",
+    "sha256": "86CD56C6AEF2448D2D1296A5E4B0869359A7D0FA4499C64C05EC2FBB58F3F229",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\audio.py",
+    "sha256": "21CFF4659EC21FD572701DED65A9CBB73D6B9E7199A665E90F7D81BAFF679396",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\blink_hotkey.py",
+    "sha256": "59D6FF173ECB57236DAB5E94A9F3903DE5F9AA9D9DFA686688C9920A1DC506AB",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\blink.py",
+    "sha256": "2347D0266E13DABC554645AC13E52996C45CD3A4A8E5DBEC9AF1855D873C505B",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\calibration.py",
+    "sha256": "E5461A22168615C147E60AFD8F949EDBCAB02D6EC9D153548EC9970BE6F7520E",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\capture.py",
+    "sha256": "3EA4977968F7CCD6F855D23B03362B40E0B90E7BB443F28484EA75ECCB2D9597",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\color_dialog.py",
+    "sha256": "CA6FC059FDE78A04F982E2191BC16B68DA9853EFCDCEDE49F36074774B05CF9D",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\color_labels.py",
+    "sha256": "5E2DFBADCFADCE2576B44E1D4CBDA006AAA87DBBB1A56DE0CED0F7A77843E6EB",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\config.py",
+    "sha256": "A9EC09E459E8B1484A14A42E03B103F398A0C58F2867ED46BCE88EEB66609E00",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\desktop_dip.py",
+    "sha256": "877E84EB38D24F4466E6BB9F04DD41D676CC931E1477D3514DEBF17AC8354CDA",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\device.py",
+    "sha256": "AF1825D82148B1C0EB219D3EAEF5063E22637084234C6993AA5A1B37C918390B",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\edge_monitor.py",
+    "sha256": "0540A9BB68DA2BCFC55A2F272A77DB569CE56936B0E1E3741BFB87E9D2668923",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\effects.py",
+    "sha256": "5A87CEBD8524EBA1FE3918240C026D78977649427B8982496343716D1C315B1D",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\engine.py",
+    "sha256": "8B73702C331EFAA9095C52C4F19E1F5BF9994B25A8A44D0E433E73D6AB434BE9",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\guard_labels.py",
+    "sha256": "0D857FB54756F3223406B9566034B8CC83B0953841B176A15A18280809C96D5B",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\gui.py",
+    "sha256": "2F2F0B1E3677AE40D42DD5D6C0755CE603F7DD1AB0BC59DB43E83A80AFFD0E9D",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\i18n.py",
+    "sha256": "F9931198A6E3D8AA9CE1AE57F6FAC735ADE254E986C06B826728BA20AB9D77A6",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\icon.ico",
+    "sha256": "62044A1191042AEC8E74EB78DFA861614F4B2368969812A070228BDB4A1F2192",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\icon.svg",
+    "sha256": "40FFF7309A99FDAC7A8DD9B524A9530F0EBEEA7110FDEB478EF0D784B445A733",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\layout.py",
+    "sha256": "8AA3B921C1D12A6409B6BAA54B9C8A100E92B359FCA5570DCB6F59C5845B43FB",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\models.py",
+    "sha256": "01D98D3F452A0424F0ECAF8661A29D44CCEA714A9A6A47A1F399B35A47052DA2",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\output_panel.py",
+    "sha256": "CB463FE291CCB00483163EC1B8F4FACFF05B6BF20BE4A82964DBEB6ED6975E75",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\outputs.py",
+    "sha256": "5C2A3B24D0944E1D025B747315CBE2A02498AD6BA56947D835F5F9D99D3EF61B",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\winsys.py",
+    "sha256": "ECE86789449D166AAC1FB2EAF3D06282BA911EAF2D3E64CCCC49410AA22A7923",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\__init__.py",
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\en.py",
+    "sha256": "BB6559CC3885042AC7E10395B3036CFBD68B1AB708CD43E30F68EAFA142DC077",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\fr.py",
+    "sha256": "A82747B35B2E121D602925C0E4453D1754D3B97AAD81DF1B57DCCC620B0ED498",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\ja.py",
+    "sha256": "471BAA6163375E948FCD11262D69FE4FCD4E86D4036A6D0249CD5B141C5DFCDD",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\ru.py",
+    "sha256": "96A3C0EA9461DBF1A96B8209E9FC7BE1B1E6189C501256CFD52AA75011756B8C",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\uk.py",
+    "sha256": "76F2E9D9A55A8E3F1FFB33220732FA7409ABEAD2B4EEF91EF3958C98E78E0EF2",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "ambiluz\\locales\\zh.py",
+    "sha256": "ED980F8A8BB2961AD8908A6F0C7E46D970C3DD2319FD62B7CEC47971D06E70BD",
+    "modified": "2026-12-21T10:52:46"
+  },
+  {
+    "path": "SwitchFix.pyw",
+    "sha256": "D16171B8D7387FF7B62B607411A2FCA9BF2FDB03DD54D379E2167D7A8C403310",
+    "modified": "2026-12-21T09:45:46"
+  },
+  {
+    "path": "LICENSE",
+    "sha256": "230184F60BAE2FEAF244F10A8BAC053C8FF33A183BCC365B4D8B876D2B7F4809",
+    "modified": "2026-12-19T18:03:54"
+  }
+]

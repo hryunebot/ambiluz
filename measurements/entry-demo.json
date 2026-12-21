@@ -1,0 +1,17 @@
+{
+  "entry": "Demo.cmd",
+  "simulated": true,
+  "leds": 93,
+  "fps": 29.6,
+  "frames1": 66,
+  "frames2": 103,
+  "paused": false,
+  "error": "",
+  "capture": [
+    "running",
+    "DEMO · RGB 160×66",
+    103
+  ],
+  "profileUnchanged": true,
+  "quit": true
+}

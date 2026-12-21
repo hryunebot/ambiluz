@@ -1,0 +1,728 @@
+{
+  "fps": 30,
+  "sha256": "f98f634f6c91b044d22df76b8db33bfb11023555246f80e1346d329e085af0ff",
+  "scenes": [
+    {
+      "id": "00-transient",
+      "zone": [
+        0,
+        41,
+        21,
+        24
+      ],
+      "start": 0,
+      "onset": 26,
+      "stop": 27,
+      "end": 40,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "00-sustained",
+      "zone": [
+        0,
+        41,
+        21,
+        24
+      ],
+      "start": 40,
+      "onset": 52,
+      "stop": 53,
+      "end": 66,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "01-transient",
+      "zone": [
+        129,
+        53,
+        31,
+        13
+      ],
+      "start": 66,
+      "onset": 78,
+      "stop": 80,
+      "end": 93,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "01-sustained",
+      "zone": [
+        129,
+        53,
+        31,
+        13
+      ],
+      "start": 93,
+      "onset": 105,
+      "stop": 107,
+      "end": 120,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "02-transient",
+      "zone": [
+        0,
+        0,
+        45,
+        21
+      ],
+      "start": 120,
+      "onset": 132,
+      "stop": 135,
+      "end": 148,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "02-sustained",
+      "zone": [
+        0,
+        0,
+        45,
+        21
+      ],
+      "start": 148,
+      "onset": 160,
+      "stop": 163,
+      "end": 176,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "03-transient",
+      "zone": [
+        116,
+        3,
+        44,
+        11
+      ],
+      "start": 176,
+      "onset": 188,
+      "stop": 189,
+      "end": 202,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "03-sustained",
+      "zone": [
+        116,
+        3,
+        44,
+        11
+      ],
+      "start": 202,
+      "onset": 214,
+      "stop": 215,
+      "end": 228,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "04-transient",
+      "zone": [
+        0,
+        50,
+        45,
+        16
+      ],
+      "start": 228,
+      "onset": 240,
+      "stop": 242,
+      "end": 255,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "04-sustained",
+      "zone": [
+        0,
+        50,
+        45,
+        16
+      ],
+      "start": 255,
+      "onset": 267,
+      "stop": 269,
+      "end": 282,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "05-transient",
+      "zone": [
+        128,
+        50,
+        32,
+        13
+      ],
+      "start": 282,
+      "onset": 294,
+      "stop": 297,
+      "end": 310,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "05-sustained",
+      "zone": [
+        128,
+        50,
+        32,
+        13
+      ],
+      "start": 310,
+      "onset": 322,
+      "stop": 325,
+      "end": 338,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "06-transient",
+      "zone": [
+        0,
+        3,
+        17,
+        22
+      ],
+      "start": 338,
+      "onset": 350,
+      "stop": 351,
+      "end": 364,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "06-sustained",
+      "zone": [
+        0,
+        3,
+        17,
+        22
+      ],
+      "start": 364,
+      "onset": 376,
+      "stop": 377,
+      "end": 390,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "07-transient",
+      "zone": [
+        117,
+        2,
+        43,
+        20
+      ],
+      "start": 390,
+      "onset": 402,
+      "stop": 404,
+      "end": 417,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "07-sustained",
+      "zone": [
+        117,
+        2,
+        43,
+        20
+      ],
+      "start": 417,
+      "onset": 429,
+      "stop": 431,
+      "end": 444,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "08-transient",
+      "zone": [
+        0,
+        52,
+        16,
+        13
+      ],
+      "start": 444,
+      "onset": 456,
+      "stop": 459,
+      "end": 472,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "08-sustained",
+      "zone": [
+        0,
+        52,
+        16,
+        13
+      ],
+      "start": 472,
+      "onset": 484,
+      "stop": 487,
+      "end": 500,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "09-transient",
+      "zone": [
+        140,
+        53,
+        20,
+        10
+      ],
+      "start": 500,
+      "onset": 512,
+      "stop": 513,
+      "end": 526,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "09-sustained",
+      "zone": [
+        140,
+        53,
+        20,
+        10
+      ],
+      "start": 526,
+      "onset": 538,
+      "stop": 539,
+      "end": 552,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "10-transient",
+      "zone": [
+        0,
+        2,
+        42,
+        13
+      ],
+      "start": 552,
+      "onset": 564,
+      "stop": 566,
+      "end": 579,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "10-sustained",
+      "zone": [
+        0,
+        2,
+        42,
+        13
+      ],
+      "start": 579,
+      "onset": 591,
+      "stop": 593,
+      "end": 606,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "11-transient",
+      "zone": [
+        134,
+        3,
+        26,
+        20
+      ],
+      "start": 606,
+      "onset": 618,
+      "stop": 621,
+      "end": 634,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "11-sustained",
+      "zone": [
+        134,
+        3,
+        26,
+        20
+      ],
+      "start": 634,
+      "onset": 646,
+      "stop": 649,
+      "end": 662,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "12-transient",
+      "zone": [
+        0,
+        57,
+        30,
+        9
+      ],
+      "start": 662,
+      "onset": 674,
+      "stop": 675,
+      "end": 688,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "12-sustained",
+      "zone": [
+        0,
+        57,
+        30,
+        9
+      ],
+      "start": 688,
+      "onset": 700,
+      "stop": 701,
+      "end": 714,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "13-transient",
+      "zone": [
+        130,
+        56,
+        30,
+        10
+      ],
+      "start": 714,
+      "onset": 726,
+      "stop": 728,
+      "end": 741,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "13-sustained",
+      "zone": [
+        130,
+        56,
+        30,
+        10
+      ],
+      "start": 741,
+      "onset": 753,
+      "stop": 755,
+      "end": 768,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "14-transient",
+      "zone": [
+        0,
+        3,
+        47,
+        10
+      ],
+      "start": 768,
+      "onset": 780,
+      "stop": 783,
+      "end": 796,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "14-sustained",
+      "zone": [
+        0,
+        3,
+        47,
+        10
+      ],
+      "start": 796,
+      "onset": 808,
+      "stop": 811,
+      "end": 824,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "15-transient",
+      "zone": [
+        120,
+        3,
+        40,
+        18
+      ],
+      "start": 824,
+      "onset": 836,
+      "stop": 837,
+      "end": 850,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "15-sustained",
+      "zone": [
+        120,
+        3,
+        40,
+        18
+      ],
+      "start": 850,
+      "onset": 862,
+      "stop": 863,
+      "end": 876,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "16-transient",
+      "zone": [
+        0,
+        46,
+        42,
+        19
+      ],
+      "start": 876,
+      "onset": 888,
+      "stop": 890,
+      "end": 903,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "16-sustained",
+      "zone": [
+        0,
+        46,
+        42,
+        19
+      ],
+      "start": 903,
+      "onset": 915,
+      "stop": 917,
+      "end": 930,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "17-transient",
+      "zone": [
+        112,
+        42,
+        48,
+        21
+      ],
+      "start": 930,
+      "onset": 942,
+      "stop": 945,
+      "end": 958,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "17-sustained",
+      "zone": [
+        112,
+        42,
+        48,
+        21
+      ],
+      "start": 958,
+      "onset": 970,
+      "stop": 973,
+      "end": 986,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "18-transient",
+      "zone": [
+        0,
+        3,
+        39,
+        17
+      ],
+      "start": 986,
+      "onset": 998,
+      "stop": 999,
+      "end": 1012,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "18-sustained",
+      "zone": [
+        0,
+        3,
+        39,
+        17
+      ],
+      "start": 1012,
+      "onset": 1024,
+      "stop": 1025,
+      "end": 1038,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "19-transient",
+      "zone": [
+        111,
+        1,
+        49,
+        18
+      ],
+      "start": 1038,
+      "onset": 1050,
+      "stop": 1052,
+      "end": 1065,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "19-sustained",
+      "zone": [
+        111,
+        1,
+        49,
+        18
+      ],
+      "start": 1065,
+      "onset": 1077,
+      "stop": 1079,
+      "end": 1092,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "20-transient",
+      "zone": [
+        0,
+        52,
+        20,
+        14
+      ],
+      "start": 1092,
+      "onset": 1104,
+      "stop": 1107,
+      "end": 1120,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "20-sustained",
+      "zone": [
+        0,
+        52,
+        20,
+        14
+      ],
+      "start": 1120,
+      "onset": 1132,
+      "stop": 1135,
+      "end": 1148,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "21-transient",
+      "zone": [
+        131,
+        44,
+        29,
+        21
+      ],
+      "start": 1148,
+      "onset": 1160,
+      "stop": 1161,
+      "end": 1174,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "21-sustained",
+      "zone": [
+        131,
+        44,
+        29,
+        21
+      ],
+      "start": 1174,
+      "onset": 1186,
+      "stop": 1187,
+      "end": 1200,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "22-transient",
+      "zone": [
+        0,
+        2,
+        46,
+        22
+      ],
+      "start": 1200,
+      "onset": 1212,
+      "stop": 1214,
+      "end": 1227,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "22-sustained",
+      "zone": [
+        0,
+        2,
+        46,
+        22
+      ],
+      "start": 1227,
+      "onset": 1239,
+      "stop": 1241,
+      "end": 1254,
+      "stable": "none",
+      "response": "all"
+    },
+    {
+      "id": "23-transient",
+      "zone": [
+        113,
+        1,
+        47,
+        20
+      ],
+      "start": 1254,
+      "onset": 1266,
+      "stop": 1269,
+      "end": 1282,
+      "stable": "all",
+      "response": null
+    },
+    {
+      "id": "23-sustained",
+      "zone": [
+        113,
+        1,
+        47,
+        20
+      ],
+      "start": 1282,
+      "onset": 1294,
+      "stop": 1297,
+      "end": 1310,
+      "stable": "none",
+      "response": "all"
+    }
+  ],
+  "seed": 357931,
+  "synthetic": true
+}

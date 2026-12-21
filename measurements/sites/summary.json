@@ -1,0 +1,33 @@
+{
+  "input": "synthetic",
+  "output": "memory",
+  "passed": 31,
+  "policy": {
+    "anime": 6,
+    "cinema": 4,
+    "subdomain": 2,
+    "unknown": 3,
+    "spoof": 4,
+    "shared_player": 3,
+    "override": 6,
+    "no_address": 3
+  },
+  "dwell": {
+    "ignored_200ms": 2,
+    "applied_500ms": 2,
+    "enter_ms": 400,
+    "exit_ms": 400
+  },
+  "packets": {
+    "version": "2.0.2+prism.1",
+    "fps_virtual": 30,
+    "packets": 186,
+    "leds": 93,
+    "bytes_per_packet": 285,
+    "left_edges": 0,
+    "left_anime": 68,
+    "left_restored": 0,
+    "other_sides_peak": 0,
+    "short_visit_peak": 0
+  }
+}

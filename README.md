@@ -18,7 +18,8 @@
 
 ## Download
 
-- **Portable build (Windows x64, Python runtime included):** [Releases](https://github.com/hryunebot/ambiluz/releases/latest).
+- **Portable build (Windows x64, Python runtime included):** [Ambiluz-Prism-2.0.2.zip](https://github.com/hryunebot/ambiluz/raw/releases/Ambiluz-Prism-2.0.2.zip)
+  (42 MB, branch `releases`; SHA-256 `c435d4824d4f863dcb61ff9fcafeaece884f0b5e71d465a6b890915398798fc4`).
   Unpack the folder anywhere writable and run `Start.cmd`. No installation, no admin rights, no autostart.
   `Demo.cmd` opens the interface with a synthetic picture and a simulated strip; the screen and COM port stay untouched.
 - **This repository** is the source: the same files as the portable build without `runtime\`.

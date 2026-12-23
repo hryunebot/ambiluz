@@ -26,6 +26,7 @@ DEFAULTS = {
     "generic_segments": [0, 0, 0, 0],
     "wled_ip": "",
     "color_profiles": {},
+    "led_placement": None,
     "model": "auto",                # auto | SK0127 | ... | custom
     "custom_segments": [17, 31, 17, 0],
     "reverse": False,
@@ -90,7 +91,8 @@ DEFAULTS = {
 
 class Config:
     def __init__(self, path=CONFIG_PATH):
-        self.path = path
+        self.path = os.fspath(path)
+        self._extra = {}
         from copy import deepcopy
         self.data = deepcopy(DEFAULTS)
         self.lock = threading.RLock()
@@ -99,6 +101,9 @@ class Config:
         try:
             with open(path, encoding="utf-8") as f:
                 saved = json.load(f)
+            if not isinstance(saved, dict):
+                raise ValueError("Expected a settings object")
+            self._extra = {k: v for k, v in saved.items() if k not in DEFAULTS}
             for k, v in saved.items():
                 if k in DEFAULTS:
                     self.data[k] = v
@@ -109,6 +114,11 @@ class Config:
                 self.dirty = True
         except (OSError, ValueError):
             pass
+        from .placement import valid_record
+        try:
+            self.data["led_placement"] = valid_record(self.data["led_placement"])
+        except ValueError:
+            self.data["led_placement"] = None
         from .site_rules import valid_rules
         try:
             self.data["site_rules"] = valid_rules(self.data["site_rules"])
@@ -143,9 +153,19 @@ class Config:
         with self.lock:
             if not (self.dirty or force):
                 return
-            os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.data, f, indent=2, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            from tempfile import NamedTemporaryFile
+            folder = os.path.dirname(os.path.abspath(self.path))
+            os.makedirs(folder, exist_ok=True)
+            # Keep the original intact until the complete JSON has been closed.
+            tmp = NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".tmp",
+                                     dir=folder, delete=False)
+            try:
+                with tmp:
+                    json.dump({**self._extra, **self.data}, tmp, indent=2, ensure_ascii=False)
+                os.replace(tmp.name, self.path)
+            finally:
+                try:
+                    os.unlink(tmp.name)
+                except FileNotFoundError:
+                    pass
             self.dirty = False

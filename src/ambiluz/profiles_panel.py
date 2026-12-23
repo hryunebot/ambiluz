@@ -33,7 +33,6 @@ LABELS = {
                       "Незнакомый сайт всегда даёт «Края». Поиск по заголовку неточен и доступен только без адреса."),
         "words_hint": ("Только если адрес недоступен. Введите слова через запятую. "
                        "Слова из 3 букв ищутся целиком."),
-        "video": "Цвет по видео…",
         "import": "Импорт калибровки…", "export": "Экспорт калибровки…",
         "file": "Калибровка Ambiluz", "confirm": "Применить калибровку?",
         "info": "Проверьте раскладку и предел яркости. Текущая яркость, FPS и подключение сохранятся.",
@@ -70,7 +69,6 @@ LABELS = {
                       "Невідомий сайт завжди дає «Краї». Пошук за заголовком неточний і діє лише без адреси."),
         "words_hint": ("Лише якщо адреса недоступна. Введіть слова через кому. "
                        "Слова з 3 літер шукаємо цілком."),
-        "video": "Колір за відео…",
         "import": "Імпорт калібрування…", "export": "Експорт калібрування…",
         "file": "Калібрування Ambiluz", "confirm": "Застосувати калібрування?",
         "info": "Перевірте розташування й межу яскравості. Поточні яскравість, FPS і підключення збережуться.",
@@ -107,7 +105,6 @@ LABELS = {
                       "Unknown sites always use Edges. Title matching can be inaccurate and only runs without an address."),
         "words_hint": ("Only when the address is unavailable. Separate keywords with commas. "
                        "Three-letter keywords match whole words only."),
-        "video": "Color from video…",
         "import": "Import calibration…", "export": "Export calibration…",
         "file": "Ambiluz calibration", "confirm": "Apply calibration?",
         "info": "Check the layout and brightness limit. Current brightness, FPS and connection stay unchanged.",
@@ -137,7 +134,7 @@ class ProfilesPanel(QWidget):
         self.labels = labels = LABELS.get(i18n.current, LABELS["en"])
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setVerticalSpacing(5)
+        grid.setVerticalSpacing(3)
         grid.setColumnStretch(1, 1)
         self.combo = QComboBox()
         self.combo.setAccessibleName(labels["profile"])
@@ -147,7 +144,8 @@ class ProfilesPanel(QWidget):
         caption.setBuddy(self.combo)
         grid.addWidget(caption, 4, 0)
         grid.addWidget(self.combo, 4, 1)
-        self.video_button = QPushButton(labels["video"])
+        from .video_labels import tr
+        self.video_button = QPushButton(tr("entry"))
         self.video_button.setObjectName("videoCalibration")
         self.video_button.setStyleSheet("""
             QPushButton { background: #39305e; border-color: #7968be; color: #eae5ff; }
@@ -163,6 +161,7 @@ class ProfilesPanel(QWidget):
         grid.addWidget(self.hint, 5, 0, 1, 3)
         self._build_sampling(grid)
         files = QHBoxLayout()
+        files.setSpacing(8)
         self.import_button = QPushButton(labels["import"])
         self.export_button = QPushButton(labels["export"])
         files.addWidget(self.import_button)
@@ -184,7 +183,25 @@ class ProfilesPanel(QWidget):
         controls = QHBoxLayout(self.sampling_bar)
         controls.setContentsMargins(0, 0, 0, 0)
         self.sampling_title = QLabel(labels["sampling"])
+        self.sampling_title.setStyleSheet("color: #cbd0e3; font-weight: 600;")
+        controls.setSpacing(10)
         controls.addWidget(self.sampling_title)
+        segment = QWidget()
+        self.segments = segment
+        segment.setObjectName("colorMode")
+        segment.setAccessibleName(labels["sampling"])
+        segment.setStyleSheet("""
+            QWidget#colorMode { background: #1b1d28; border: 1px solid #383b4d; border-radius: 10px; }
+            QPushButton { background: transparent; color: #c2c6da; border: 1px solid transparent;
+                          border-radius: 7px; padding: 4px 12px; }
+            QPushButton:hover { background: #303346; color: white; }
+            QPushButton:checked { color: #16122b; background: #c2b0ff; font-weight: 600; }
+            QPushButton:focus { border-color: #f0e9ff; }
+        """)
+        choices = QHBoxLayout(segment)
+        choices.setContentsMargins(4, 4, 4, 4)
+        choices.setSpacing(2)
+        controls.addWidget(segment)
         self.sampling = QButtonGroup(self)
         self.edges_button = QPushButton(labels["edges"])
         self.anime_button = QPushButton(labels["anime"])
@@ -195,7 +212,7 @@ class ProfilesPanel(QWidget):
             button.setToolTip(labels["auto_hint" if key == "auto" else key + "_note"])
             self.sampling.addButton(button)
             button.clicked.connect(lambda checked, mode=key: self._set_sampling("sync_sampling", mode))
-            controls.addWidget(button)
+            choices.addWidget(button)
         self.sites_button = QPushButton(labels["sites"])
         self.sites_button.setStyleSheet("""
             QPushButton { background: #413667; border-color: #8874cd; color: #eeeaff; }
@@ -325,7 +342,15 @@ class ProfilesPanel(QWidget):
         mode = self.cfg["sync_sampling"]
         self.modes.get(mode, self.edges_button).setChecked(True)
         auto = mode == "auto"
-        self.sampling_title.setVisible(not auto)
+        # Keep the buttons at the same x positions when Auto reveals site rules.
+        metrics = self.active_label.fontMetrics()
+        widest = max(metrics.horizontalAdvance(self.labels[k]) for k in
+                     ("manual_reason", "site", "unknown", "title", "unavailable", "pending"))
+        effect = max(metrics.horizontalAdvance(self.labels[k]) for k in ("anime", "edges"))
+        reserve = widest + effect + metrics.horizontalAdvance(" · ") + 30
+        needed = (self.sampling_title.sizeHint().width() + self.segments.sizeHint().width()
+                  + self.sites_button.sizeHint().width() + reserve)
+        self.sampling_title.setVisible(needed <= 710)
         self.sites_button.setVisible(auto)
         self.title_fallback.setVisible(auto)
         with QSignalBlocker(self.title_fallback):

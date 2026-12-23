@@ -45,8 +45,10 @@ class BlinkBuffer:
         cfg = engine.cfg
         trims = engine._trims
         offsets = trims.astype(np.int8).tobytes() if trims is not None else b""
+        # Layout owns an immutable tuple in cable order. Reuse it without
+        # copying points on each tick. Even a same-size edit starts a new trace.
         key = (layout.kind, tuple(layout.segments), tuple(cfg[k] for k in FIELDS),
-               engine._ska_balance, offsets)
+               engine._ska_balance, offsets, layout.placement)
         now = float(engine._tick_time)
         zones = engine._blink_zones
         # Store immutable bytes only. A prefix transmission updates just its
@@ -82,7 +84,7 @@ class BlinkBuffer:
         key, rows = self._snapshot()
         if not rows or not any(row[4]["zones"] is not None for row in rows):
             raise ValueError("No recent sync samples")
-        kind, segments, settings, ska, offsets = key
+        kind, segments, settings, ska, offsets, placement = key
         frames = []
         last_grab = last_focus = None
         for _, now, grab, focus, row in rows:
@@ -100,6 +102,10 @@ class BlinkBuffer:
                        ska_balance=ska,
                        trims=dict(zip(ANCHORS, np.frombuffer(offsets, np.int8).reshape(-1, 3).tolist())),
                        settings=dict(zip(FIELDS, settings)), frames=frames)
+        if placement is not None:
+            # One geometry per trace. Older readers reject unknown settings
+            # instead of silently replaying a manual cable as a standard one.
+            payload["settings"]["placement"] = placement
         encoded = json.dumps(payload, separators=(",", ":"), allow_nan=False)
         directory = Path(directory).resolve()
         directory.mkdir(exist_ok=True, parents=True)
@@ -133,7 +139,10 @@ def _load(path):
     _require(type(cfg) is dict)
     cfg.setdefault("brightness_limit", 100)
     _require(type(cfg["brightness_limit"]) is int and 1 <= cfg["brightness_limit"] <= 100)
-    _require(1 <= n <= MAX_LEDS and type(cfg) is dict and set(cfg) == set(FIELDS))
+    _require(1 <= n <= MAX_LEDS and set(cfg) - {"placement"} == set(FIELDS))
+    if "placement" in cfg:
+        from .placement import validate
+        cfg["placement"] = validate(cfg["placement"], n)
     _require(cfg["sync_region"] in REGIONS and cfg["color_order"] in
              ("RGB", "RBG", "GRB", "GBR", "BGR", "BRG"))
     for k in ("sync_smooth_enabled", "sync_protection", "reverse"):
@@ -232,14 +241,15 @@ def replay_file(path, protection=None):
             return self._filter_zones(layout, dt, row["zones"].copy(), full,
                                       area, (self.seq, selection, self._layout_key), h, w)
 
+    placement = settings.pop("placement", None)
     cfg = dict(DEFAULTS, **settings)
     if protection is not None:
         cfg["sync_protection"] = protection == "on"
     e = ReplayEngine(cfg)
     e.dev = Output()
     e.capture.state = "running"   # _frame never starts a capture worker
-    e.layout = Layout(kind, segments, cfg["reverse"], cfg["offset"])
-    e._layout_key = (kind, tuple(segments), cfg["reverse"], cfg["offset"])
+    e.layout = Layout(kind, segments, cfg["reverse"], cfg["offset"], placement=placement)
+    e._layout_key = (kind, tuple(segments), cfg["reverse"], cfg["offset"], e.layout.placement)
     e.seq = 0
     e._sync_prev = np.zeros((e.layout.n, 3), np.float32)
     # The first second primes history lost before the rolling window. Don't

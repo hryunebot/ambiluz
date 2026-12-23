@@ -2,50 +2,79 @@
 from . import i18n
 
 _WORDS = {
- "entry": ("По видео…", "За відео…", "From video…"),
- "title": ("Подбор цвета по видео", "Добір кольору за відео", "Match colors from video"),
- "start": ("Сними экран и свет на стене", "Зніми екран і світло на стіні", "Record the screen and the wall"),
+ "entry": ("Калибровка по видео…", "Калібрування за відео…", "Video calibration…"),
+ "title": ("Калибровка по видео", "Калібрування за відео", "Video calibration"),
+ "step_record": ("Снять", "Зняти", "Record"),
+ "step_mark": ("Выделить", "Виділити", "Mark areas"),
+ "step_compare": ("Сравнить", "Порівняти", "Compare"),
+ "start": ("В кадре нужны экран и свечение ленты на стене",
+           "У кадрі мають бути екран і світло стрічки на стіні",
+           "Frame the screen and the strip’s glow on the wall"),
+ "record": ("Снять на телефон", "Зняти на телефон", "Record on your phone"),
+ "existing": ("Уже есть видео", "Відео вже є", "Already recorded"),
  "prep": (
-    "1. Поставь телефон неподвижно. В кадре нужны экран и освещённая стена.\n\n"
-    "2. Отключи HDR и фильтры. Зафиксируй экспозицию и баланс белого, если можно. Сними без пересвета.\n\n"
-    "3. Начни запись и запусти серию. После отсчёта цвета будут меняться 24 секунды. Esc остановит показ.\n\n"
-    "4. Перенеси MP4 или MOV на ПК. Выдели экран и свечение. Выбери оттенки и подстрой их на глаз.",
-    "1. Зафіксуй телефон. У кадрі мають бути екран та освітлена стіна.\n\n"
-    "2. Вимкни HDR та фільтри. За можливості зафіксуй експозицію й баланс білого. Уникай пересвічення.\n\n"
-    "3. Почни запис і запусти серію. Після відліку кольори змінюватимуться 24 секунди. Esc зупинить показ.\n\n"
-    "4. Перенеси MP4 або MOV на ПК. Виділи екран та світіння. Вибери відтінки й відкоригуй їх на око.",
-    "1. Keep your phone fixed. Frame both the monitor and the light on the wall.\n\n"
-    "2. Turn off HDR and filters. Lock exposure and white balance if possible. Avoid clipped highlights.\n\n"
-    "3. Start recording and run the sequence. After the countdown, colors cycle for 24 seconds. Esc stops the sequence.\n\n"
-    "4. Copy the MP4 or MOV to this PC. Mark the screen and glow, then pick the colors to adjust."),
- "local": ("Видео остаётся на ПК. Prism читает до 90 секунд, без звука. Кадры и путь к файлу не сохраняются.",
-           "Відео лишається на ПК. Prism читає до 90 секунд без звуку. Кадри та шлях до файлу не зберігаються.",
-           "Video stays on this PC. Prism reads up to 90 seconds without audio. Frames and file paths are discarded."),
- "show": ("Показать серию", "Показати серію", "Run sequence"),
- "open": ("Открыть видео", "Відкрити відео", "Open video"),
- "open2": ("Открыть второй ролик", "Відкрити друге відео", "Open second clip"),
+    "Закрепи телефон. Отключи HDR и фильтры. По возможности зафиксируй экспозицию и баланс белого. Избегай пересвета.\n\n"
+    "Сначала начни запись на телефоне. Затем запусти показ цветов.",
+    "Зафіксуй телефон. Вимкни HDR та фільтри. За можливості зафіксуй експозицію й баланс білого. Уникай пересвічення.\n\n"
+    "Спершу почни запис на телефоні. Потім запусти показ кольорів.",
+    "Keep the phone still. Turn off HDR and filters. Lock exposure and white balance if possible. Avoid clipped highlights.\n\n"
+    "Start recording on the phone first. Then press the button below to show the colors."),
+ "file_help": (
+    "Перенеси файл с телефона на этот ПК. В записи нужны все 24 секунды показа Prism без ускорения и замедления.\n\n"
+    "После открытия выдели экран и свет на стене.",
+    "Перенеси файл із телефона на цей ПК. Потрібні всі 24 секунди показу Prism без прискорення чи сповільнення.\n\n"
+    "Після відкриття виділи екран і світло на стіні.",
+    "Copy the recording from your phone to this PC. It must include the full 24-second Prism sequence at normal speed.\n\n"
+    "Open the file to mark the screen and the wall glow."),
+ "record_hint": ("Отсчёт 3 с   ·   Esc остановит показ", "Відлік 3 с   ·   Esc зупинить показ", "3 s countdown   ·   Esc to stop"),
+ "file_hint": ("MP4 или MOV   ·   до 4 ГиБ", "MP4 або MOV   ·   до 4 ГіБ", "MP4 or MOV   ·   up to 4 GiB"),
+ "local": ("На этом ПК обрабатываются первые 90 с без звука. Кадры и путь к файлу не сохраняются.",
+           "На цьому ПК обробляються перші 90 с без звуку. Кадри й шлях до файлу не зберігаються.",
+           "Only the first 90 seconds are read locally, without audio. Frames and file paths are discarded."),
+ "show": ("Показать цвета · 24 с", "Показати кольори · 24 с", "Show colors · 24 s"),
+ "open": ("Открыть видео…", "Відкрити відео…", "Open video…"),
+ "open2": ("Открыть второе видео…", "Відкрити друге відео…", "Open second video…"),
+ "replace": ("Другой файл…", "Інший файл…", "Change file…"),
  "back": ("Назад", "Назад", "Back"),
  "cancel": ("Отмена", "Скасувати", "Cancel"),
  "stop": ("Остановить", "Зупинити", "Stop"),
- "again": ("Повторная съёмка", "Повторна зйомка", "Record again"),
- "verify": ("Проверить по видео", "Перевірити за відео", "Verify with video"),
+ "again": ("Проверь выбранные поправки второй съёмкой",
+           "Перевір вибрані поправки другою зйомкою",
+           "Check your adjustments with a second recording"),
+ "record_again": ("Снять ещё раз", "Зняти ще раз", "Record again"),
+ "existing_again": ("Есть второе видео", "Є друге відео", "Have a second clip?"),
+ "verify": ("Второй замер…", "Другий вимір…", "Second take…"),
+ "verify_again": ("Повторить замер…", "Повторити вимір…", "Measure again…"),
  "second": (
-    "Сними ещё один ролик с выбранными поправками. Оставь телефон, свет и настройки камеры как были. Запусти серию заново, затем открой новый файл. В таблице появятся два измерения для каждого цвета.",
-    "Зніми ще одне відео з вибраними поправками. Не змінюй положення телефона, освітлення та параметри камери. Запусти серію ще раз і відкрий новий файл. У таблиці буде по два вимірювання кожного кольору.",
-    "Record another clip using the selected adjustments. Keep phone, lighting and camera settings unchanged. Run the sequence again and open the new file to compare both measurements for each color."),
- "areas": ("Отметь две области без рамки монитора, бликов и прямого света диодов.",
-           "Познач дві ділянки без рамки монітора, відблисків і прямого світла діодів.",
-           "Mark two patches. Avoid the bezel, glare and direct LEDs."),
+    "Оставь телефон на месте. Сохрани прежнее освещение и настройки камеры.\n\n"
+    "Начни новую запись и запусти показ. Prism покажет цвета с выбранными поправками.",
+    "Залиш телефон на місці. Збережи те саме освітлення й налаштування камери.\n\n"
+    "Почни новий запис і запусти показ. Prism покаже кольори з вибраними поправками.",
+    "Keep the phone, lighting and camera settings unchanged.\n\n"
+    "Start a new recording, then run the sequence with the selected adjustments."),
+ "second_file": (
+    "Открой новую запись с поправками. Снова выдели те же участки экрана и стены.\n\n"
+    "В таблице появятся два замера. Чем меньше ошибка, тем ближе оттенок.",
+    "Відкрий новий запис із поправками. Виділи ті самі ділянки екрана й стіни.\n\n"
+    "Таблиця покаже два виміри. Що менша похибка, то ближчий відтінок.",
+    "Open the new recording with the adjustments. Mark the same areas on the screen and wall.\n\n"
+    "The table will show both readings. Lower error means a closer color."),
+ "areas": ("Выдели участок экрана, затем ровно освещённую стену",
+           "Виділи ділянку екрана, потім рівномірно освітлену стіну",
+           "Mark part of the screen, then an evenly lit patch of wall"),
+ "areas2": ("Повтори выделение на тех же участках экрана и стены",
+            "Повтори виділення на тих самих ділянках екрана й стіни",
+            "Mark the same areas of the screen and wall as before"),
  "analyze": ("Сравнить цвета", "Порівняти кольори", "Compare colors"),
- "live": ("Показывать на ленте", "Показувати на стрічці", "Preview on strip"),
- "hold": ("Зажми для сравнения", "Утримуй для порівняння", "Hold for original"),
- "save": ("Применить выбранные", "Застосувати вибрані", "Apply selection"),
- "draft": ("Выбери цвет. Меньше ошибка — ближе оттенок. Для проверки сними вторую серию.",
-           "Вибери колір. Менша похибка означає ближчий відтінок. Для перевірки зніми другу серію.",
-           "Pick a color. Lower error means a closer hue. Record a second series to check."),
- "result": ("Два замера. Сними галочку, чтобы вернуть исходный оттенок. Новые правки ещё не измерены.",
-            "Два виміри. Зніми позначку, щоб повернути початковий колір. Нові зміни ще не виміряні.",
-            "Two measurements. Uncheck a color to undo its change. Further edits are unmeasured."),
+ "live": ("На ленте", "На стрічці", "On strip"),
+ "hold": ("Удерживай для сравнения", "Утримуй для порівняння", "Hold for original"),
+ "save": ("Применить", "Застосувати", "Apply"),
+ "draft": ("Отметь цвета для коррекции. Второй замер покажет, что изменилось.",
+           "Познач кольори для корекції. Другий вимір покаже зміни.",
+           "Select colors to adjust. A second recording lets you measure the change."),
+ "result": ("Сравни два замера. Правки после второй съёмки ещё не измерены.",
+            "Порівняй два виміри. Правки після другої зйомки ще не виміряні.",
+            "Compare both readings. Edits made after the second recording have not been measured."),
  "busy": ("Читаю видео", "Читаю відео", "Reading video"),
  "ready": ("Серия закончилась. Останови запись и открой ролик с телефона.", "Серію завершено. Зупини запис та відкрий відео з телефона.", "Sequence complete. Stop recording and open the clip."),
  "aborted": ("Показ прерван. Проверь подключение и паузу ленты.", "Показ перервано. Перевір підключення та паузу стрічки.", "Stopped. Check the strip connection and pause state."),
@@ -66,7 +95,7 @@ _WORDS = {
  "exposure": ("Менялась экспозиция", "Змінювалась експозиція", "Exposure drift"),
  "limit": ("Поправка ограничена", "Поправку обмежено", "Adjustment limited"),
  "backup": ("Не удалось сохранить резервную калибровку. Изменения не применены.", "Не вдалося зберегти резервне калібрування. Зміни не застосовано.", "Could not back up the calibration. No changes applied."),
- "start_s": ("Старт, c", "Початок, с", "Start, s"),
+ "start_s": ("Старт, с", "Початок, с", "Start, s"),
  "warning": ("Проверь выбор областей", "Перевір вибір ділянок", "Check regions"),
 }
 

@@ -108,10 +108,54 @@ def _exercise():
             win.profiles_panel.video_button.click()
             launch.assert_called_once()
             assert launch.call_args.args[:3] == (cfg, e, win)
+            from ambiluz.video_labels import tr
+            from PySide6.QtTest import QTest
+            assert win.video_button is win.profiles_panel.video_button
+            assert win.video_button.text().strip() == tr("title")
+            assert win.act_video in win._tray_menu.actions()
+            assert win.act_video.text() == tr("entry")
+            assert not win.video_button.icon().pixmap(20, 20).isNull()
+            for page in win.pages:
+                # Selecting a lighting mode by click would enable output.
+                win._select_mode_row(page)
+                app.processEvents()
+                for button in (win.video_button, win.manual_button):
+                    assert button.isVisible()
+                    assert button.visibleRegion().boundingRect() == button.rect()
+                    assert button.width() >= button.sizeHint().width()
+                assert win.video_button.mapTo(win, win.video_button.rect().center()).y() < 200
+            assert win.settings_video.isVisible()
+            QTest.mouseClick(win.settings_video, Qt.LeftButton)
+            assert launch.call_count == 2
+            win._select_mode_row("studio")
+            win.hide()
+            win.act_video.trigger()
+            app.processEvents()
+            assert win.isVisible() and launch.call_count == 3
+            assert not cfg.save.called and cfg.data == before
+        # A real modal launch and cancellation must not run the strip sequence.
+        from ambiluz.video_dialog import VideoDialog
+        seen = []
+        def close_guide():
+            dialog = app.activeModalWidget()
+            if dialog is not None:
+                seen.append((isinstance(dialog, VideoDialog), dialog.windowTitle()))
+                dialog.reject()
+        QTimer.singleShot(120, close_guide)
+        QTest.mouseClick(win.video_button, Qt.LeftButton)
+        assert seen and seen[0][0] and tr("title") in seen[0][1]
+        assert e.test is None and not cfg.save.called and cfg.data == before
+        # The sampling buttons stay in place while Auto reveals an extra action.
+        from PySide6.QtCore import QPoint
+        panel = win.profiles_panel
+        left = panel.edges_button.mapTo(panel.sampling_bar, QPoint(0, 0)).x()
+        for index in range(s.tabs.count()):
+            assert not s.tabs.tabIcon(index).pixmap(17, 17).isNull()
         for choice in ("anime", "auto", "edges"):
             win.sampling_actions[choice].trigger()
             app.processEvents()
             assert cfg["sync_sampling"] == choice and win.sampling_actions[choice].isChecked()
+            assert abs(panel.edges_button.mapTo(panel.sampling_bar, QPoint(0, 0)).x() - left) <= 1
             assert e.test is None and e.dev is None
         assert cfg.data == before
         s.profiles.combo.setCurrentIndex(s.profiles.combo.findData("games"))

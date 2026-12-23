@@ -6,23 +6,24 @@ import time
 
 from .i18n import LANGUAGE_CHOICES, _
 from .guard_labels import label as guard_label
+from .control_style import control_style
+from .video_labels import tr as video_tr
+from . import i18n, __version__
 from .output_panel import OutputPanel
-from .studio_panel import StudioPanel, label as studio_label
-import numpy as np
-from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, Qt, QTimer, QUrl
-from PySide6.QtGui import (QAction, QActionGroup, QColor, QDesktopServices, QIcon, QImage, QPainter,
-                           QPainterPath, QPalette, QPen, QRadialGradient)
+from .studio_panel import StudioPanel, label as studio_label, nav_icon
+from .strip_preview import StripPreview
+from PySide6.QtCore import QSize, QSignalBlocker, Qt, QTimer, QUrl
+from PySide6.QtGui import (QAction, QActionGroup, QKeySequence, QColor, QDesktopServices, QIcon, QPalette)
 from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QColorDialog, QComboBox,
                                QFormLayout, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
                                QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu,
-                               QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox,
+                               QPushButton, QScrollArea, QSlider, QSpinBox,
                                QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget)
 
 from . import models
 from .audio import list_sources
 from .device import list_ports
 from .effects import (FLOW_EFFECTS, MONO_EFFECTS, MUSIC_STYLES, PALETTES, RACE_STYLES)
-from .layout import BOTTOM, LEFT, RIGHT, TOP
 
 ICON_PATH = os.path.join(os.path.dirname(__file__), "icon.svg")
 ACCENT = "#7c5cff"
@@ -47,11 +48,11 @@ STYLE = f"""
 QMainWindow, QWidget#central {{ background: #0f1016; }}
 QWidget {{ color: #e6e7ee; font-size: 10.5pt; }}
 QLabel#title {{ font-size: 17pt; font-weight: 700; }}
-QLabel#sub {{ color: #8b8fa3; }}
+QLabel#sub {{ color: #a9aec2; }}
 QListWidget#sidebar {{ background: #15161d; border: none; border-radius: 14px; padding: 6px; outline: 0; }}
 QListWidget#sidebar::item {{ padding: 11px 12px; border-radius: 9px; margin: 2px 0; color: #c9cbd6; }}
 QListWidget#sidebar::item:hover {{ background: #20222c; }}
-QListWidget#sidebar::item:selected {{ background: {ACCENT}; color: white; }}
+QListWidget#sidebar::item:selected {{ background: #5842bb; color: white; }}
 QGroupBox {{ background: #15161d; border: 1px solid #23252f; border-radius: 12px; margin-top: 18px; padding: 14px 12px 10px 12px; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 14px; top: 2px; padding: 0 4px; color: #9aa0b4; font-weight: 600; }}
 QSlider::groove:horizontal {{ height: 6px; background: #2a2c38; border-radius: 3px; }}
@@ -66,8 +67,24 @@ QComboBox, QSpinBox {{ background: #232530; border: 1px solid #30333f; border-ra
 QComboBox QAbstractItemView {{ background: #1b1c24; selection-background-color: {ACCENT}; }}
 QCheckBox::indicator {{ width: 18px; height: 18px; }}
 QScrollArea {{ border: none; background: transparent; }}
-QStatusBar {{ color: #8b8fa3; }}
+QStatusBar {{ color: #a2a8bd; }}
+QPushButton:focus {{ border-color: #c1b8ff; }}
+QFrame#calibrationCard {{ background: #201d33; border: 1px solid #413861; border-radius: 14px; }}
+QLabel#phoneHint {{ color: #c8c3e2; font-size: 10pt; }}
+QToolTip {{ background: #202331; color: white; border: 1px solid #565979; padding: 5px; }}
 """
+STYLE += control_style()
+
+
+def nav_label(key):
+    return {
+        "home": ("Home", "Главная", "Головна"),
+        "manual": ("Manual calibration…", "Ручная калибровка…", "Ручне калібрування…"),
+        "hint": ("Film your screen and the wall with your phone.",
+                 "Сними экран и стену на телефон.",
+                 "Зніми екран і стіну на телефон."),
+        "tests": ("LED tests", "Проверка ленты", "Перевірка стрічки"),
+    }[key][{"ru": 1, "uk": 2}.get(i18n.current, 0)]
 
 
 def dark_palette():
@@ -80,115 +97,6 @@ def dark_palette():
                       (QPalette.ToolTipText, "#e6e7ee")]:
         p.setColor(role, QColor(col))
     return p
-
-
-# ---------------------------------------------------------------------------
-class StripPreview(QWidget):
-    """Monitor dibujado con los LEDs en vivo y la imagen capturada."""
-
-    def __init__(self, engine, cfg):
-        super().__init__()
-        self.engine, self.cfg = engine, cfg
-        self.setMinimumHeight(230)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        t = QTimer(self)
-        t.timeout.connect(self.update)
-        t.start(33)
-
-    def paintEvent(self, _ev):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        p.fillRect(self.rect(), QColor("#0b0c11"))
-        L = self.engine.layout
-        cols = self.engine.preview_colors
-        frame = self.engine.preview_frame if self.cfg["mode"] == "sync" else None
-
-        aspect = 16 / 9
-        if frame is not None:
-            aspect = frame.shape[1] / frame.shape[0]
-        margin = 34
-        aw, ah = self.width() - 2 * margin, self.height() - 2 * margin - 22
-        mw = min(aw, ah * aspect)
-        mh = mw / aspect
-        mon = QRectF((self.width() - mw) / 2, margin, mw, mh)
-
-        # glow
-        if L is not None and len(cols) == L.n:
-            p.setPen(Qt.NoPen)
-            off = 16
-            for i in range(L.n):
-                c = cols[i]
-                if c.max() < 2:
-                    continue
-                pt = self._led_point(mon, L, i, off)
-                rad = max(mon.width(), mon.height()) * 0.09 + 10
-                g = QRadialGradient(pt, rad)
-                q = QColor(int(c[0]), int(c[1]), int(c[2]), 150)
-                g.setColorAt(0.0, q)
-                q2 = QColor(q)
-                q2.setAlpha(0)
-                g.setColorAt(1.0, q2)
-                p.setBrush(g)
-                p.drawEllipse(pt, rad, rad)
-
-        # soporte
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#2a2c38"))
-        p.drawRect(QRectF(mon.center().x() - 8, mon.bottom(), 16, 16))
-        p.drawRoundedRect(QRectF(mon.center().x() - 46, mon.bottom() + 14, 92, 7), 3, 3)
-
-        # pantalla
-        path = QPainterPath()
-        path.addRoundedRect(mon, 6, 6)
-        p.setBrush(QColor("#191b24"))
-        p.setPen(QPen(QColor("#34374a"), 3))
-        p.drawPath(path)
-        if frame is not None:
-            h, w = frame.shape[:2]
-            img = QImage(np.ascontiguousarray(frame).data, w, h, 3 * w, QImage.Format_RGB888).copy()
-            p.save()
-            p.setClipPath(path)
-            p.drawImage(mon.adjusted(2, 2, -2, -2), img)
-            bc = self.engine.border_crop
-            if bc and (bc[0] > 0 or bc[2] > 0):
-                y0, y1, x0, x1, H, W = bc
-                r = mon.adjusted(2, 2, -2, -2)
-                crop = QRectF(r.left() + r.width() * x0 / W, r.top() + r.height() * y0 / H,
-                              r.width() * (x1 - x0) / W, r.height() * (y1 - y0) / H)
-                p.setPen(QPen(QColor(ACCENT), 1.5, Qt.DashLine))
-                p.setBrush(Qt.NoBrush)
-                p.drawRect(crop)
-            p.restore()
-        else:
-            p.setPen(QColor("#4b4f63"))
-            p.drawText(mon, Qt.AlignCenter, MODE_NAMES.get(self.cfg["mode"], ""))
-
-        # LEDs
-        if L is not None and len(cols) == L.n:
-            p.setPen(Qt.NoPen)
-            for i in range(L.n):
-                c = cols[i]
-                pt = self._led_point(mon, L, i, 9)
-                p.setBrush(QColor(int(c[0]), int(c[1]), int(c[2])) if c.max() >= 2 else QColor("#262833"))
-                p.drawEllipse(pt, 3.2, 3.2)
-        p.end()
-
-    @staticmethod
-    def _led_point(mon, L, i, off):
-        x, y = L.pos[i]
-        s = L.side[i]
-        px = mon.left() + x * mon.width()
-        py = mon.top() + y * mon.height()
-        if s == LEFT:
-            px -= off
-        elif s == RIGHT:
-            px += off
-        elif s == TOP:
-            py -= off
-        elif s == BOTTOM:
-            py += off
-        return QPointF(px, py)
 
 
 # ---------------------------------------------------------------------------
@@ -252,8 +160,11 @@ class Binder:
     def check(self, key, text, on_change=None):
         b = QCheckBox(text)
         # Unwrapped translations must not push counters off the right edge.
-        if b.fontMetrics().horizontalAdvance(text) > 680:
-            b.setText(textwrap.fill(text, width=44, break_long_words=False))
+        b.ensurePolished()
+        line_width = b.fontMetrics().horizontalAdvance(text)
+        if line_width > 570:
+            columns = max(15, int(540 * len(text) / line_width))
+            b.setText(textwrap.fill(text, width=columns, break_long_words=False))
 
         def changed(v):
             self.cfg.set(key, bool(v))
@@ -343,6 +254,7 @@ def group(title, rows):
     g = QGroupBox(title)
     f = QFormLayout(g)
     f.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    f.setRowWrapPolicy(QFormLayout.WrapLongRows)
     f.setHorizontalSpacing(16)
     f.setVerticalSpacing(10)
     for row in rows:
@@ -369,7 +281,7 @@ class MainWindow(QMainWindow):
         self.demo = bool(getattr(engine, "demo", False))
         self.offline = self.demo or bool(getattr(engine, "self_check", False))
         self.brand = "Ambiluz Prism" + (" · " + studio_label("demo") if self.demo else "")
-        self.setWindowTitle(self.brand)
+        self.setWindowTitle(self.brand + "  " + __version__.split("+")[0])
         self.setWindowIcon(QIcon(ICON_PATH))
         self.resize(1060, 760)
         self._center_on_screen()
@@ -388,7 +300,14 @@ class MainWindow(QMainWindow):
         t.setObjectName("title")
         self.dev_label = QLabel("")
         self.dev_label.setObjectName("sub")
-        titles.addWidget(t)
+        headline = QHBoxLayout()
+        headline.setSpacing(10)
+        headline.addWidget(t)
+        build = QLabel(__version__.split("+")[0])
+        build.setStyleSheet("color: #d1c9ff; background: #2a2440; border-radius: 6px; padding: 2px 7px; font-size: 9pt;")
+        headline.addWidget(build, 0, Qt.AlignVCenter)
+        headline.addStretch(1)
+        titles.addLayout(headline)
         titles.addWidget(self.dev_label)
         head.addLayout(titles, 1)
         head.addWidget(QLabel(_("Brillo")))
@@ -407,9 +326,11 @@ class MainWindow(QMainWindow):
         body.setSpacing(14)
         self.sidebar = QListWidget()
         self.sidebar.setObjectName("sidebar")
-        self.sidebar.setFixedWidth(220)
-        for m, name, emo in [("studio", "Prism", "✦"), *MODES, ("settings", _("Ajustes"), "⚙")]:
-            it = QListWidgetItem(f"{emo}   {name}")
+        self.sidebar.setIconSize(QSize(19, 19))
+        self.sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        for m, name, _icon in [("studio", nav_label("home"), ""), *MODES, ("settings", _("Ajustes"), "")]:
+            it = QListWidgetItem(nav_icon(m), "  " + name)
+            it.setToolTip(name)
             if m == "studio":
                 font = it.font()
                 font.setBold(True)
@@ -417,12 +338,21 @@ class MainWindow(QMainWindow):
                 it.setForeground(QColor("#c6baff"))
             it.setData(Qt.UserRole, m)
             self.sidebar.addItem(it)
-        body.addWidget(self.sidebar)
+        rail = QVBoxLayout()
+        rail.setSpacing(12)
+        card = QFrame()
+        card.setObjectName("calibrationCard")
+        self.calibration_bar = QVBoxLayout(card)
+        self.calibration_bar.setContentsMargins(10, 10, 10, 10)
+        self.calibration_bar.setSpacing(7)
+        rail.addWidget(card)
+        rail.addWidget(self.sidebar, 1)
+        body.addLayout(rail)
 
         right = QVBoxLayout()
         right.setSpacing(10)
         self.preview = StripPreview(engine, cfg)
-        right.addWidget(self.preview, 3)
+        right.addWidget(self.preview)
         self.stack = QStackedWidget()
         self.pages = {}
         for m, builder in [("studio", self._page_studio), ("sync", self._page_sync),
@@ -461,7 +391,32 @@ class MainWindow(QMainWindow):
 
     # ---------------------------------------------------------- páginas
     def _page_studio(self):
-        self.studio = StudioPanel(self.cfg, self.engine, self)
+        self.studio = StudioPanel(self.cfg, self.engine, self, calibration_bar=self.calibration_bar)
+        self.video_button = self.studio.profiles.video_button
+        self.video_button.setText(" " + video_tr("title"))
+        self.video_button.setIcon(nav_icon("video"))
+        self.video_button.setIconSize(QSize(20, 20))
+        self.video_button.setShortcut(QKeySequence("Alt+V"))
+        self.video_button.setToolTip(nav_label("hint") + "  (Alt+V)")
+        self.video_button.setAccessibleName(video_tr("title"))
+        self.video_button.setStyleSheet("""
+            QPushButton { padding: 10px 6px; font-weight: 600; color: white;
+                          background: #6343c8; border: 1px solid #997aff; border-radius: 9px; }
+            QPushButton:hover { background: #7853e7; }
+            QPushButton:pressed { background: #4f31a6; }
+            QPushButton:focus { border: 2px solid #e1dbff; padding: 9px 5px; }
+        """)
+        hint = note(nav_label("hint"))
+        hint.setObjectName("phoneHint")
+        hint.setAlignment(Qt.AlignCenter)
+        self.calibration_bar.addWidget(hint)
+        self.manual_button = QPushButton(nav_label("manual"))
+        self.manual_button.clicked.connect(self._calibrate_colors)
+        self.calibration_bar.addWidget(self.manual_button)
+        width = max(232, self.video_button.sizeHint().width() + 28,
+                    self.manual_button.sizeHint().width() + 28)
+        self.sidebar.setFixedWidth(width)
+        self.calibration_bar.parentWidget().setFixedWidth(width)
         self.capture_panel = self.studio.capture
         self.profiles_panel = self.studio.profiles
         self.profiles_panel.video_requested.connect(self._video_colors)
@@ -831,10 +786,19 @@ class MainWindow(QMainWindow):
         tests.addWidget(stop, 1, 1)
         tw = QWidget()
         tw.setLayout(tests)
-        from .color_labels import text as color_text
-        self.color_button = QPushButton(color_text("title"))
+        tw.setStyleSheet("QPushButton { padding-left: 8px; padding-right: 8px; }")
+        self.color_button = QPushButton(nav_label("manual"))
         self.color_button.clicked.connect(self._calibrate_colors)
-        v.addWidget(group(_("Calibración"), [self.color_button, tw]))
+        self.settings_video = QPushButton(nav_icon("video"), " " + video_tr("entry"))
+        self.settings_video.clicked.connect(self._video_colors)
+        actions = QWidget()
+        # Wrap the shortcuts on systems with a wide fallback font.
+        wide = self.settings_video.sizeHint().width() + self.color_button.sizeHint().width() > 495
+        row = QVBoxLayout(actions) if wide else QHBoxLayout(actions)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.settings_video)
+        row.addWidget(self.color_button)
+        v.addWidget(group(nav_label("tests"), [tw]))
 
         v.addWidget(group(_("Color y rendimiento"), [
             (_("Rojo"), self.b.slider("wb_r", 0, 100)),
@@ -849,12 +813,21 @@ class MainWindow(QMainWindow):
             (_("Idioma (requiere reiniciar)"), self.b.combo("language", LANGUAGE_CHOICES)),
         ]))
         v.insertWidget(0, self._guard_box())
+        v.insertWidget(0, group(_("Calibración"), [actions]))
         v.addStretch(1)
         self._fill_ports()
         self._update_custom_vis()
         return w
 
     def _video_colors(self):
+        from PySide6.QtWidgets import QApplication
+        active = QApplication.activeModalWidget()
+        if active is not None:
+            active.raise_()
+            active.activateWindow()
+            return
+        if not self.isVisible() or self.isMinimized():
+            self.show_raise()
         from .video_dialog import launch_video
         from .calibration import current_profile
         launch_video(self.cfg, self.engine, self, current_profile(self.cfg))
@@ -1010,6 +983,9 @@ class MainWindow(QMainWindow):
         act_show = QAction(_("Mostrar ventana"), self)
         act_show.triggered.connect(self.show_raise)
         menu.addAction(act_show)
+        self.act_video = QAction(nav_icon("video"), video_tr("entry"), self)
+        self.act_video.triggered.connect(self._video_colors)
+        menu.addAction(self.act_video)
         self.act_pause = QAction(studio_label("pause"), self)
         self.act_pause.setCheckable(True)
         self.act_pause.toggled.connect(self._set_paused)
@@ -1034,7 +1010,7 @@ class MainWindow(QMainWindow):
         self.mode_group = QActionGroup(self)
         self.mode_actions = {}
         for m, name, emo in MODES:
-            a = QAction(f"{emo}  {name}", self)
+            a = QAction(nav_icon(m), name, self)
             a.setCheckable(True)
             a.triggered.connect(lambda _=False, mm=m: (self.cfg.set("mode", mm), self.cfg.set("power", True),
                                                         self.refresh()))

@@ -19,7 +19,7 @@ SIDES = {
 
 
 class Layout:
-    def __init__(self, kind, segments, reverse=False, offset=0):
+    def __init__(self, kind, segments, reverse=False, offset=0, *, placement=None):
         if kind == "strip":
             segments = [int(sum(segments))]
         sides = SIDES.get(kind, SIDES["perim3"])
@@ -40,6 +40,27 @@ class Layout:
         self.a1 = np.array(a1, dtype=np.float32)
         mid = (self.a0 + self.a1) / 2
 
+        order = np.arange(n)
+        if reverse:
+            order = order[::-1]
+        if n:
+            order = np.roll(order, -(int(offset) % n))
+        self.perm = order.copy()  # physical k -> logical perm[k]
+        stock = [(code, (i + .5) / count) for code, count in zip(sides, segments)
+                 for i in range(count)]
+        self.stock_points = tuple(stock[i] for i in order)
+        self.placement = None
+        if placement is not None:
+            from .placement import _geometry, validate
+            manual = tuple(map(tuple, validate(placement, n)))
+            if manual != self.stock_points:
+                self.placement = manual
+                (self.side, mid, self.a0, self.a1, self.perm,
+                 self.linked, self.wrap) = _geometry(manual, self.stock_points)
+        if self.placement is None:
+            self.linked = np.abs(np.diff(self.side)) <= 1
+            self.wrap = bool(n and self.side[0] == LEFT and self.side[-1] == BOTTOM)
+
         x = np.zeros(n, np.float32)
         y = np.zeros(n, np.float32)
         m = self.side == LEFT
@@ -55,13 +76,6 @@ class Layout:
         self.idx = np.arange(n, dtype=np.float32)
         self.t = (self.idx + 0.5) / max(1, n)            # 0..1 a lo largo de la tira
         self.sym = 1.0 - np.abs(2.0 * self.t - 1.0)      # 0 en extremos, 1 en el centro
-
-        order = np.arange(n)
-        if reverse:
-            order = order[::-1]
-        if n:
-            order = np.roll(order, -(int(offset) % n))
-        self.perm = order.copy()                          # físico k <- lógico perm[k]
 
         # Partition by *screen* position before cable reversal or offset.
         # A centre LED can cover portions of both halves of the display.
@@ -100,10 +114,10 @@ class Layout:
     def neighbors(self, mask):
         """Expand one zone along connected segments, never across separate bars."""
         result = mask.copy()
-        linked = np.abs(np.diff(self.side)) <= 1
+        linked = self.linked
         result[1:] |= mask[:-1] & linked
         result[:-1] |= mask[1:] & linked
-        if self.n and self.side[0] == LEFT and self.side[-1] == BOTTOM:
+        if self.wrap:
             result[0] |= mask[-1]
             result[-1] |= mask[0]
         return result
@@ -111,7 +125,7 @@ class Layout:
     def rects(self, depth):
         """Rectángulos de muestreo normalizados (x0, y0, x1, y1) por LED."""
         d = float(np.clip(depth, 0.02, 0.5))
-        r = np.zeros((self.n, 4), np.float32)
+        r = np.zeros((self.n, 4), np.float64 if self.placement is not None else np.float32)
         s, a0, a1 = self.side, self.a0, self.a1
         m = s == LEFT
         r[m] = np.stack([np.zeros(m.sum()), 1 - a1[m], np.full(m.sum(), d), 1 - a0[m]], 1)

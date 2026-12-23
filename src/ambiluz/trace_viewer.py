@@ -16,7 +16,7 @@ from .layout import Layout
 class Trace:
     def __init__(self, file):
         kind, segments, cfg, self.rows = _load(file)
-        self.layout = L = Layout(kind,segments,cfg["reverse"],cfg["offset"])
+        self.layout = L = Layout(kind,segments,cfg["reverse"],cfg["offset"],placement=cfg.get("placement"))
         self.order = cfg["color_order"]
         self.input = np.zeros((len(self.rows),L.n,3),np.uint8)
         self.output = np.zeros_like(self.input)
@@ -186,6 +186,8 @@ def main():
     app=QApplication([])
     app.setStyle("Fusion")
     app.setStyleSheet("QWidget {background:#161e2b;color:#eef5ff;font:10pt 'Segoe UI'} QPushButton,QSpinBox {background:#294562;padding:6px;border-radius:5px} QPushButton:hover {background:#345d82} QPlainTextEdit {color:#95d9c4;font:10pt Consolas}")
+    from .control_style import control_style
+    app.setStyleSheet(app.styleSheet() + control_style())
     win=Viewer(Path(__file__).resolve().parents[2]/"bench"/"sample-blink.json")
     if check:
         win.pick(2,3)

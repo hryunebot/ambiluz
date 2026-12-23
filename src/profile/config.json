@@ -20,7 +20,7 @@
   "capture_backend": "gdi",
   "off_on_lock": true,
   "close_to_tray": true,
-  "language": "auto",
+  "language": "uk",
   "port": "auto",
   "model": "auto",
   "mode": "sync",

@@ -1,9 +1,11 @@
 """Workspace for Ambiluz Prism. Opening it never changes the lighting mode."""
 
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from pathlib import Path
+from PySide6.QtCore import QSignalBlocker, Qt, Signal, QSize
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QDialog, QGridLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton,
-    QTabWidget, QVBoxLayout, QWidget,
+    QTabWidget, QVBoxLayout, QWidget, QSizePolicy,
 )
 
 from . import i18n
@@ -99,23 +101,55 @@ def _wrapped(text):
     return widget
 
 
+def nav_icon(name):
+    return QIcon(str(Path(__file__).with_name("navigation") / (name + ".svg")))
+
+
+class WorkspaceTabs(QTabWidget):
+    """Only the visible page should force the outer panel to scroll."""
+    def _visible_size(self, base):
+        page = self.currentWidget()
+        if page is not None:
+            base.setHeight(page.minimumSizeHint().height() + self.tabBar().sizeHint().height() + 6)
+        return base
+
+    def heightForWidth(self, width):
+        page = self.currentWidget()
+        if page is None:
+            return super().heightForWidth(width)
+        required = max(page.minimumSizeHint().height(), page.heightForWidth(max(1, width - 4)))
+        return required + self.tabBar().sizeHint().height() + 6
+
+    def minimumSizeHint(self):
+        return self._visible_size(super().minimumSizeHint())
+
+    def sizeHint(self):
+        return self._visible_size(super().sizeHint())
+
+
 class StudioPanel(QWidget):
     applied = Signal()
     pause_requested = Signal(bool)
 
-    def __init__(self, cfg, engine, parent=None):
+    def __init__(self, cfg, engine, parent=None, *, calibration_bar=None):
         super().__init__(parent)
         self.cfg, self.engine = cfg, engine
         self.demo = bool(getattr(engine, "demo", False))
         checking = bool(getattr(engine, "self_check", False))
         self.setStyleSheet("""
-            QPushButton#setup { background: #7051df; border-color: #9075ff; color: white; font-weight: 600; }
-            QPushButton#setup:hover { background: #8063ed; }
+            QPushButton#setup { background: #292638; border-color: #50476e; color: #e0d7ff; }
+            QPushButton#setup:hover { background: #393252; border-color: #a694ff; }
             QPushButton#setup:disabled { background: #343344; color: #b0afbf; }
-            QTabWidget::pane { background: #15161d; border: 1px solid #303342; border-radius: 10px; }
-            QTabBar::tab { padding: 7px 12px; margin-right: 4px; color: #aaaec4; }
-            QTabBar::tab:selected { color: white; border-bottom: 2px solid #a18aff; }
-            QTabBar::tab:hover { color: white; }
+            QTabWidget::pane { background: #15161d; border: 1px solid #303342;
+                               border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;
+                               border-top-right-radius: 10px; }
+            QTabBar::tab { border: none; border-bottom: 3px solid transparent;
+                           background: #0f1016; color: #b0b4c8; padding: 9px 15px;
+                           margin-right: 6px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+            QTabBar::tab:hover { color: white; background: #20222e; }
+            QTabBar::tab:selected { color: white; background: #242136;
+                                    border-bottom: 3px solid #ad97ff; }
+            QTabBar::tab:focus:selected { background: #35304c; }
             QLabel#metric { color: #c5b8ff; font-weight: 600; }
             QPlainTextEdit { background: #10121c; border: 1px solid #34374a; border-radius: 6px; }
         """)
@@ -123,11 +157,12 @@ class StudioPanel(QWidget):
         v.setContentsMargins(0, 0, 6, 0)
         v.setSpacing(8)
         controls = QHBoxLayout()
-        self.wizard_button = QPushButton(label("wizard"))
+        self.wizard_button = QPushButton(nav_icon("wizard"), " " + label("wizard"))
         self.wizard_button.setObjectName("setup")
         self.wizard_button.setEnabled(not checking)
         self.wizard_button.clicked.connect(self._wizard)
         self.pause_button = QPushButton()
+        self.pause_icons = (nav_icon("pause"), nav_icon("play"))
         self.pause_button.setCheckable(True)
         self.pause_button.toggled.connect(self.pause_requested)
         controls.addWidget(self.wizard_button)
@@ -139,9 +174,17 @@ class StudioPanel(QWidget):
         self.demo_hint.setVisible(self.demo)
         v.addWidget(self.demo_hint)
 
-        self.tabs = QTabWidget()
+        self.tabs = WorkspaceTabs()
+        self.tabs.setIconSize(QSize(17, 17))
+        self.tabs.setDocumentMode(False)
+        self.tabs.tabBar().setDrawBase(False)
+        self.tabs.currentChanged.connect(self._size_for_page)
         self.profiles = ProfilesPanel(cfg, engine, self)
-        controls.insertWidget(1, self.profiles.take_video_button())
+        # Standalone panels keep the video entry in their own toolbar.
+        if calibration_bar is None:
+            controls.insertWidget(1, self.profiles.take_video_button())
+        else:
+            calibration_bar.addWidget(self.profiles.take_video_button())
         v.addWidget(self.profiles.take_sampling_bar())
         self.profiles.applied.connect(self.applied)
         profile_page = QWidget()
@@ -149,7 +192,7 @@ class StudioPanel(QWidget):
         rows.setContentsMargins(14, 14, 14, 12)
         rows.addWidget(self.profiles)
         rows.addStretch(1)
-        self.tabs.addTab(profile_page, label("profiles"))
+        self.tabs.addTab(profile_page, nav_icon("profiles"), label("profiles"))
 
         self.capture = CapturePanel(cfg, engine, self)
         self.capture.applied.connect(self.applied)
@@ -158,11 +201,18 @@ class StudioPanel(QWidget):
             # not enumerate windows or apply any real capture targets.
             for field in (self.capture.chooser, self.capture.reload, self.capture.apply_button):
                 field.setEnabled(False)
-        self.tabs.addTab(self.capture, label("source"))
-        self.tabs.addTab(self._metrics_page(), label("diagnostics"))
+        self.tabs.addTab(self.capture, nav_icon("sync"), label("source"))
+        self.tabs.addTab(self._metrics_page(), nav_icon("diagnostics"), label("diagnostics"))
+        self._size_for_page(self.tabs.currentIndex())
         v.addWidget(self.tabs)
         v.addStretch(1)
         self.show_pause(bool(getattr(engine, "paused", False)))
+
+    def _size_for_page(self, current):
+        for i in range(self.tabs.count()):
+            vertical = QSizePolicy.Preferred if i == current else QSizePolicy.Ignored
+            self.tabs.widget(i).setSizePolicy(QSizePolicy.Preferred, vertical)
+        self.tabs.updateGeometry()
 
     def _metrics_page(self):
         page = QWidget()
@@ -218,6 +268,7 @@ class StudioPanel(QWidget):
         with QSignalBlocker(self.pause_button):
             self.pause_button.setChecked(paused)
         self.pause_button.setText(label("resume" if paused else "pause"))
+        self.pause_button.setIcon(self.pause_icons[bool(paused)])
 
     def update_metrics(self):
         metrics = getattr(self.engine, "metrics", None)

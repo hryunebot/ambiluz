@@ -3,6 +3,18 @@
 Fork of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, Noel Alarcón),
 GPL-3.0-or-later. Changes made in December 2026.
 
+## 2.0.5+prism.1 (2026-12-23)
+
+- 2.0.3: video calibration moved to a permanent button (also Alt+V and the tray), clearer wizard steps, new spin box arrows,
+  tab icons, version number in the header.
+- 2.0.4: zone color panel with the strip split by screen side; hovering shows the cable LED number and RGB. The screen
+  thumbnail is now behind the *Screen* button. No additional capture.
+- 2.0.5: LED placement editor. Each LED can be moved along the perimeter (front or rear view, hold to light one LED, even
+  spacing per side, undo). Saved positions are used by *Edges* and *Anime* sampling and stored in `src/profile/config.json`.
+- The bundled profile now starts in Ukrainian. Machine-specific calibration, process data and install lists were removed
+  from the tree; see `CLEAN-EXPORT-UK.txt`.
+- Checked with a simulated strip only; the physical SKA134 strip was not part of the tests.
+
 ## 2.0.2+prism.1 — Ambiluz Prism (2026-12-21)
 
 The fork was reorganised as **Ambiluz Prism**: the driver and connection are separated from the source, geometry,

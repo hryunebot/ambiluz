@@ -429,6 +429,7 @@ class ScreenCapture:
         self.frame = None
         self.frame_count = 0
         self.screen_size = None
+        self.panel_size = None  # physical monitor before cropping the sampled frame
         self.focus_serial = 0
         self._focus_pending = False
         self.backend_name = ""
@@ -648,7 +649,7 @@ class ScreenCapture:
         return self.sampling_for(sequence)[0]
 
     def _publish(self, gen, image, size, fullscreen, window, previous_window, timestamp,
-                 opening=None, anime_hint=False, sampling_reason="unavailable"):
+                 opening=None, anime_hint=False, sampling_reason="unavailable", panel_size=None):
         with self._lock:
             if not self._want or gen != self._gen:
                 return previous_window
@@ -666,6 +667,7 @@ class ScreenCapture:
                 self._focus_pending = False
             self.fullscreen = fullscreen
             self.screen_size = size
+            self.panel_size = panel_size
             self.frame = image
             self.frame_count += 1
             self.last_capture_at = timestamp
@@ -739,7 +741,7 @@ class ScreenCapture:
                 if image is not None and opening == (window, fullscreen) and gen == self._gen:
                     hint, reason = self._browser_mode(window, rect, stamp)
                 previous_window = self._publish(gen, image, size, fullscreen, window,
-                                                previous_window, stamp, opening, hint, reason)
+                                                previous_window, stamp, opening, hint, reason, mon[3:5])
                 self._set(gen, "running", f"{label(source)} · {_short_name(mon[0])} "
                                           f"({size[0]}×{size[1]}) · {backend.name}")
                 fails = dxgi_fails = 0

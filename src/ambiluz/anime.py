@@ -50,12 +50,20 @@ def _plan(layout, bounds, depth, reach):
         # Pixel overlaps along the side. Assign the result in logical LED
         # order. Cable offset and reversal belong to the output stage only.
         pixels = np.arange(tangent.start, tangent.stop)
-        zones = np.linspace(start, stop, len(ids)+1)
-        overlap = (np.minimum(zones[1:, None], pixels + 1)
-                   - np.maximum(zones[:-1, None], pixels))
-        overlap = np.maximum(overlap, 0.) / np.diff(zones)[:, None]
-        if side in (LEFT, BOTTOM):
-            ids = ids[::-1]
+        if layout.placement is None:
+            zones = np.linspace(start, stop, len(ids)+1)
+            lower, upper = zones[:-1], zones[1:]
+            if side in (LEFT, BOTTOM):
+                ids = ids[::-1]
+        else:
+            a, b = layout.a0[ids], layout.a1[ids]
+            if side in (LEFT, BOTTOM):
+                a, b = 1. - b, 1. - a
+            lower = start + (stop - start) * a
+            upper = start + (stop - start) * b
+        overlap = (np.minimum(upper[:, None], pixels + 1)
+                   - np.maximum(lower[:, None], pixels))
+        overlap = np.maximum(overlap, 0.) / (upper-lower)[:, None]
         plans.append((ids, vertical, radial, tangent, weights, overlap))
     return plans
 

@@ -2,7 +2,7 @@
   "power": true,
   "mode": "sync",
   "brightness": 87,
-  "port": "COM5",
+  "port": "auto",
   "model": "auto",
   "custom_segments": [
     17,

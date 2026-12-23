@@ -8,7 +8,7 @@ import traceback
 from .i18n import _
 import numpy as np
 
-from . import models, profiles
+from . import models, profiles, placement
 from .edge_monitor import EdgeMonitor
 from .blink import BlinkBuffer
 from . import calibration
@@ -57,7 +57,7 @@ class Engine(TransportMixin, SignalFilters, threading.Thread):
         self._unlock_generation = 0
 
         self.layout = None
-        self._layout_key = None
+        self._layout_key = self._base_layout_key = self._placement_source = None
         self.preview_colors = np.zeros((0, 3), np.float32)
         self.preview_frame = None
         self.border_crop = None
@@ -245,27 +245,49 @@ class Engine(TransportMixin, SignalFilters, threading.Thread):
                     and getattr(self.dev, "model", None) == "SKA134"
                     and profiles.current_profile(self.cfg) != "stable")
 
-    def _ensure_layout(self):
+    def _layout_inputs(self):
         m = self.effective_model()
         generic = self._output["output_type"] != "skydimo"
         segments = self._output["generic_segments"] if generic else self.cfg["custom_segments"]
         if generic and (not isinstance(segments, list) or len(segments) != 4 or
                         not all(type(x) is int and 0 <= x <= 300 for x in segments)):
             segments = [0, 0, 0, 0]   # invalid settings leave the device disconnected
-        key = (m, tuple(segments), bool(self.cfg["reverse"]), int(self.cfg["offset"]),
-               self._output["output_type"])
-        if key != self._layout_key or self.layout is None:
+        return (m, tuple(segments), bool(self.cfg["reverse"]), int(self.cfg["offset"]),
+                self._output["output_type"])
+
+    def _ensure_layout(self):
+        # Config replaces a placement as a unit. Never sort all points per tick.
+        if (self.layout is not None and self._layout_inputs() == self._base_layout_key
+                and self.cfg["led_placement"] is self._placement_source):
+            return self.layout
+        with self.cfg.lock:
+            key = self._layout_inputs()
+            m, segments, reverse, offset, _ = key
             if m == "custom":
                 kind, segs = models.custom_kind(segments)
             else:
                 kind, segs = models.lookup(m) or models.MODELS[models.DEFAULT_MODEL]
+            if kind == "strip":
+                segs = [sum(segs)]
+            record = self.cfg["led_placement"]
+            wire = placement.for_layout(record, key, kind, segs)
+            layout = Layout(kind, segs, reverse, offset, placement=wire)
             self._reset_sync_history()
-            self.layout = Layout(kind, segs, self.cfg["reverse"], self.cfg["offset"])
-            self._layout_key = key
+            if (self._xfade_from is not None and self.layout is not None
+                    and key == self._base_layout_key and layout.n == self.layout.n):
+                # A point edit must not finish an ongoing movie fade for
+                # every LED. Reindex its anchor through the unchanged wire.
+                previous = self.layout.perm[np.argsort(layout.perm)]
+                self._xfade_from = self._xfade_from[previous]
+                if self._last_logical is not None:
+                    self._last_logical = self._last_logical[previous]
+            else:
+                self._last_logical = self._xfade_from = None
             self._sync_prev = None
-            self._last_logical = None
-            self._xfade_from = None
-        return self.layout
+            self._base_layout_key, self._placement_source = key, record
+            self._layout_key = key if layout.placement is None else key + (layout.placement,)
+            self.layout = layout
+            return layout
 
     # ----------------------------------------------------------- bucle
     def run(self):

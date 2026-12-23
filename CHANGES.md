@@ -3,6 +3,19 @@
 Fork of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, Noel Alarcón),
 GPL-3.0-or-later. Changes made in December 2026.
 
+## 2.0.6+prism.4 (2026-12-23)
+
+- Window changes: the hold on the previous color is shortened once consecutive distinct frames confirm the change (dark/color
+  switches, a translucent backdrop over the whole perimeter, or a maximize/minimize animation on one half of the desktop).
+  Single flashes, repeated frames and pure black or white screens do not trigger it. An instant change of only one half keeps the old timing.
+- Simulated SKA134 at 30 fps, half-screen window over four animation frames: time to half of the color change went from 200 to 100 ms
+  when maximizing and from 100 to 67 ms when minimizing (r3 to r4). These are packet timings, not measured light.
+- Zones coming out of black no longer pull their neighbors back to a slower rise.
+- *LED placement*: click an LED to keep it lit while it is selected (seven colors or any RGB). It replaces the 5-second hold button.
+- The bundled profile is now neutral: automatic model and port, system language, no preset white balance or direction.
+- Older reports, the original baseline archive and `START-UK.txt` are no longer in the tree; they remain under the tag `v2.0.5`.
+- 1163 offline tests. Checked with a simulated strip only.
+
 ## 2.0.5+prism.1 (2026-12-23)
 
 - 2.0.3: video calibration moved to a permanent button (also Alt+V and the tray), clearer wizard steps, new spin box arrows,
@@ -12,7 +25,7 @@ GPL-3.0-or-later. Changes made in December 2026.
 - 2.0.5: LED placement editor. Each LED can be moved along the perimeter (front or rear view, hold to light one LED, even
   spacing per side, undo). Saved positions are used by *Edges* and *Anime* sampling and stored in `src/profile/config.json`.
 - The bundled profile now starts in Ukrainian. Machine-specific calibration, process data and install lists were removed
-  from the tree; see `CLEAN-EXPORT-UK.txt`.
+  from the tree.
 - Checked with a simulated strip only; the physical SKA134 strip was not part of the tests.
 
 ## 2.0.2+prism.1 — Ambiluz Prism (2026-12-21)

@@ -231,7 +231,7 @@ class EdgeCanvas(QWidget):
                 rgb = colors[i] if live else None
                 dim = rgb is None or max(rgb) < 60
                 p.setPen(QPen(QColor("#515971"), .8) if dim else Qt.NoPen)
-                p.setBrush(QColor(*rgb) if live else QColor("#383f55"))
+                p.setBrush(QColor(*rgb) if rgb is not None else QColor("#383f55"))
                 p.drawRoundedRect(rect, 1.5, 1.5)
             p.setBrush(Qt.NoBrush)
             for k in (self.hover, self.selected):

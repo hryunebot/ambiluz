@@ -134,6 +134,9 @@ def _exercise(folder):
                 assert dialog.canvas.isVisible()
                 assert dialog.number.minimum() == 1 and dialog.number.maximum() == layout.n
                 assert dialog.draft == placement.points(engine.layout)
+                assert not dialog.lit
+                # Exercise the optional silent layout mode separately.
+                dialog.on_click.setChecked(False)
                 action(dialog)
                 assert not dialog.isVisible()
             except BaseException:
@@ -258,14 +261,13 @@ def _exercise(folder):
         dialog.number.setValue(right + 1)
         engine.preview_zone.assert_not_called()
         engine.end_zone_preview.reset_mock()
-        QTest.mousePress(dialog.identify, Qt.LeftButton)
-        try:
-            engine.preview_zone.assert_called_once_with(
-                "strip", [layout.n], False, 0, cfg["color_order"], [right])
-            engine.end_zone_preview.assert_not_called()
-        finally:
-            QTest.mouseRelease(dialog.identify, Qt.LeftButton)
-        engine.end_zone_preview.assert_called()
+        QTest.mouseClick(dialog.identify, Qt.LeftButton)
+        engine.preview_zone.assert_called_once_with(
+            "strip", [layout.n], False, 0, cfg["color_order"], [right], rgb=(0, 255, 0))
+        engine.end_zone_preview.assert_not_called()
+        assert dialog.lit
+        QTest.mouseClick(dialog.identify, Qt.LeftButton)
+        engine.end_zone_preview.assert_called_once()
         drag(dialog)
         QTest.keyClick(dialog, Qt.Key_Escape)
 

@@ -135,7 +135,13 @@ class DesktopDipGuard:
             self.dark_boundary[new] = False
             self.dark_boundary[edge] = True
             new |= edge
-            self.provisional[new] = mid[new]
+            # A stable dark UI replacing a strongly colored pane is unlike
+            # a blank repaint. Confirm the pane on the shorter 60 ms path.
+            colored = (new & (prev >= 55) & (np.ptp(self.previous, axis=1) >= 30)
+                       & ((level >= 16) | ((level >= 10) & (np.ptp(samples, axis=1) >= 5))))
+            if colored.any():
+                _require_group(colored, sides, 2)
+            self.provisional[new] = (mid | colored)[new]
             self.started[new] = now
             self.baseline[new] = self.previous[new]
             self.diag["dip_holds"] += 1
@@ -150,7 +156,12 @@ class DesktopDipGuard:
             return samples
         elapsed = now - self.started
         # Never restart the clock on a repeated frame or on a persistent dark panel.
-        self.provisional[level <= 22] = False
+        # If the intermediate surface collapses to black, keep protecting
+        # the original bright edge for the full repaint interval.
+        if self.provisional.any():
+            blank = ((level < 10) | ((level < 16) & (np.ptp(samples, axis=1) < 5))
+                     | (np.ptp(self.baseline, axis=1) < 30))
+            self.provisional[blank & (level <= 22)] = False
         gray_done = active & self.provisional & (elapsed >= .060)
         # A retained boundary sample may stay above 32 even with half
         # its area black. Use the relative recovery threshold in that case.

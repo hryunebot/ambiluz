@@ -169,19 +169,23 @@ class Engine(TransportMixin, SignalFilters, threading.Thread):
         self._restart_capture = True
 
     def preview_zone(self, kind, segments, reverse, offset, color_order, indices, rgb=(255,255,255)):
-        self.end_zone_preview()
+        # Publish the replacement in one assignment. A transient None would
+        # let the render thread send a full desktop frame between two clicks.
         if (self.dev is None or self.layout is None or not self.cfg["power"]
                 or self.locked or self.sleeping or self.paused):
+            self.end_zone_preview()
             return False
         if (kind not in SIDES or len(segments) != len(SIDES[kind])
                 or not all(type(v) is int and 0 <= v <= 1200 for v in segments)
                 or not 1 <= sum(segments) <= 1200 or sum(segments) != self.layout.n
                 or color_order not in CHANNELS or len(rgb) != 3 or
                 not all(type(v) is int and 0 <= v <= 255 for v in rgb)):
+            self.end_zone_preview()
             return False
         draft = Layout(kind, segments, reverse, offset)
         indices = list(indices)
         if not indices or not all(type(i) is int and 0 <= i < draft.n for i in indices):
+            self.end_zone_preview()
             return False
         self.end_color_preview()
         self.test = None

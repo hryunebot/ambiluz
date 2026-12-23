@@ -544,3 +544,274 @@ def test_uniform_dark_is_not_a_local_panel(screen, level):
     for _ in range(5):
         out = tick(img*0 + level)
     assert out.max() <= level and not e.diag["dip_holds"]
+
+def test_static_after_black_never_dips_when_a_neighbor_joins(screen):
+    e,tick,img = screen
+    black = img * 0
+    for _ in range(20):
+        tick(black)
+    scene = black + 20
+    scene[:8,51:56] = 200
+    scene[:8,56:60] = 42
+    red = np.stack([tick(scene) for _ in range(9)])[:,53:57,0]
+    assert red[0,1] >= 65 and red[-1,1] > 140
+    assert (np.diff(red, axis=0) >= 0).all(), red
+
+@pytest.mark.parametrize("split", [False, True])
+def test_one_bright_desktop_capture_never_becomes_dip_anchor(screen, split):
+    e,tick,img = screen
+    black = img * 0
+    if split:
+        black[:,100:] = (85,60,35)
+    for _ in range(20):
+        baseline = tick(black)
+    amber = black.copy()
+    amber[:,:100 if split else 160] = (255,105,10)
+    for frame in [amber] + [black] * 6:
+        assert np.array_equal(tick(frame),baseline)
+    assert tick(amber)[85,0] == 0
+    assert tick(amber)[85,0] >= 180
+
+def test_dark_confirm_on_static_desktop_has_deadline(screen):
+    e,tick,img = screen
+    for _ in range(20):
+        tick(img*0)
+    bright = img.copy()
+    bright[:] = (255,105,10)
+    assert tick(bright).max() == 0
+    e._frame((e.capture.frame_count+1)/30,1/30)
+    assert not any(e.dev.out[6:])
+    e._frame((e.capture.frame_count+2)/30,1/30)
+    assert e.dev.out[6] >= 180
+
+@pytest.mark.parametrize("reverse", [True,False])
+def test_focus_dark_steady_large_change_reaches_target_without_dip(screen, reverse):
+    e,tick,img = screen
+    blue = img.copy()
+    blue[:] = (23,65,120)
+    a,b = (blue,img*0+8) if reverse else (img*0+8,blue)
+    for _ in range(20):
+        ref = tick(a)
+    e.capture.focus_serial += 1
+    out = np.stack([tick(b) for _ in range(10)])
+    assert np.array_equal(out[0],ref)
+    assert np.abs(out[5]-out[-1]).max() <= 1
+    assert (np.diff(out[:,51,2]) * (-1 if reverse else 1) >= 0).all()
+
+def test_movie_and_disabled_guard_pass_first_color_from_black(screen):
+    e,tick,img = screen
+    amber = img.copy()
+    amber[:] = (255,105,10)
+    for full in (True,False):
+        e.cfg.set("sync_protection",full)
+        for _ in range(20):
+            tick(img*0,full)
+        assert tick(amber,full)[85,0] >= 180
+
+@pytest.mark.parametrize("width,shade,deadline", [
+    (160, (12,17,24), 2), (80, (11,15,20), 3), (80, (12,17,24), 3),
+    (80, (17,17,17), 3), (25, (11,15,20), 5),
+])
+def test_system_window_fade_on_colored_background(screen,width,shade,deadline):
+    e,tick,img = screen
+    blue = img.copy()
+    blue[:] = (76,190,255)
+    for _ in range(20):
+        start = tick(blue)
+    pane = blue.copy()
+    pane[:,:width] = shade
+    e.capture.focus_serial += 1
+    sent = np.stack([tick(pane) for _ in range(12)])
+    assert np.array_equal(sent[0], start)
+    if width < 160:
+        assert np.all(sent[:,:21] == start[:21])
+    green = sent[:,82,1]
+    assert (np.diff(green) <= 0).all(), green
+    assert green[deadline] - green[-1] <= .10*(start[82,1]-green[-1]), green
+
+@pytest.mark.parametrize("shade", [(0,0,0), (14,14,14)])
+def test_black_repaint_over_blue_still_held(screen,shade):
+    e,tick,img = screen
+    blue = img.copy()
+    blue[:] = (76,190,255)
+    for _ in range(20):
+        start = tick(blue)
+    pane = blue.copy()
+    pane[:,:80] = shade
+    e.capture.focus_serial += 1
+    for f in [pane]*5 + [blue]*8:
+        assert np.array_equal(tick(f),start)
+
+def test_desktop_title_and_side_edges_confirm_separately(screen):
+    e,tick,img=screen
+    img[:] = (76,190,255)
+    for _ in range(20):
+        start = tick(img)
+    dark = img.copy()
+    dark[:] = (12,17,24)
+    dark[:7] = (43,54,67)
+    e.capture.focus_serial += 1
+    states = np.stack([tick(dark) for _ in range(12)])
+    distance = np.abs(states-states[-1]).max(axis=2)
+    assert (np.diff(states[:,:,1],axis=0) <= 1).all()
+    assert np.median(distance[4] / np.maximum(1, distance[0])) <= .10
+    assert np.all(states[-1,:,1] < start[:,1])
+
+def test_colored_pane_short_dip_preserves_opposite_popup_protection(screen):
+    e,tick,img = screen
+    img[:] = (76,190,255)
+    for _ in range(20):
+        start = tick(img)
+    pane = img.copy()
+    pane[:,:80] = (11,15,20)
+    pane[:12,141:] = (25,36,46)
+    e.capture.focus_serial += 1
+    for _ in range(2):
+        assert np.array_equal(tick(pane),start)
+    pane[:12,141:] = img[:12,141:]
+    for _ in range(10):
+        sent = tick(pane)
+        assert np.max(abs(sent[:24]-start[:24])) <= 2
+    assert sent[82,1] < 10
+
+@pytest.mark.parametrize("direction", [1, -1])
+@pytest.mark.parametrize("offset", [-1, 0, 1])
+@pytest.mark.parametrize("viewer_full", [False, True])
+def test_translucent_viewer_focus_chroma(screen, direction, offset, viewer_full):
+    # A foreground media viewer can replace a blue page with a grey overlay
+    # at similar peak brightness. A simple drop in brightness misses this.
+    e, tick, img = screen
+    color = img.copy()
+    color[:] = (49, 92, 146)
+    viewer = img.copy()
+    viewer[:] = (104, 113, 135)
+    viewer[:,65:95] = (155,150,152)
+    src,dst = (color,viewer) if direction > 0 else (viewer,color)
+    for _ in range(20):
+        start = tick(src, viewer_full and direction < 0)
+    if offset == -1:
+        e.capture.focus_serial += 1
+        tick(src, viewer_full and direction < 0)
+    sent = []
+    for i in range(10):
+        if i == offset:
+            e.capture.focus_serial += 1
+        sent.append(tick(dst, viewer_full and direction > 0))
+    assert e.diag['switches'] == 1
+    assert e._chroma_release is not None
+    response=np.stack(sent)
+    assert abs(response[3,36]-response[-1,36]).max() <= 3, response[:,36]
+    assert abs(response[3,82]-response[-1,82]).max() <= 3, response[:,82]
+    assert np.max(abs(response[-1]-start)) > 25
+
+@pytest.mark.parametrize("case",["one-side","one-frame","duplicate","black","white","no-focus"])
+def test_chroma_requires_confirmed_bilateral_focus_switch(screen, case):
+    e,tick,img = screen
+    color = img.copy()
+    color[:] = (49, 92, 146)
+    for _ in range(18):
+        ref=tick(color)
+    target = color.copy()
+    target[:] = (104,113,135)
+    if case == "one-side":
+        target[:,80:]=color[:,80:]
+    elif case in ("black","white"):
+        target.fill(0 if case=="black" else 255)
+    if case != "no-focus":
+        e.capture.focus_serial+=1
+    first=tick(target)
+    if case != "no-focus":
+        assert np.array_equal(first,ref)
+    if case=="duplicate":
+        e._frame((e.capture.frame_count+1)/30,1/30)
+    else:
+        second=tick(color if case=="one-frame" else target)
+        if case != "no-focus":
+            assert np.array_equal(second,ref)
+    assert e._chroma_release is None
+
+@pytest.mark.parametrize('opposite', [False, True])
+@pytest.mark.parametrize('opening', [False, True])
+@pytest.mark.parametrize('zoom', [False, True])
+def test_halfscreen_window_motion(screen, opposite, opening, zoom):
+    e, tick, img = screen
+    bg = np.full_like(img, (27,36,49))
+    fg = np.full_like(img, (49,92,146))
+    def frame(progress):
+        f = bg.copy()
+        w,h = (round(80*progress),round(66*progress)) if zoom else (80,66)
+        f[66-h:,:w] = np.rint(bg[66-h:,:w]*(1-progress)+fg[66-h:,:w]*progress)
+        return f[:,::-1].copy() if opposite else f
+    for _ in range(20):
+        start = tick(frame(0 if opening else 1))
+    e.capture.focus_serial += 1
+    sent=[]
+    for i in range(10):
+        p=min(1., (i+1)/4)
+        f=frame(p if opening else 1-p)
+        if i in (1,2): # simultaneous two-frame popup on the other side
+            f[:11,slice(0,16) if opposite else slice(144,160)] = 245
+        sent.append(tick(f))
+    assert e._motion_release is not None
+    sent=np.stack(sent)
+    order=e.layout.perm
+    side=e.layout.pos[order,0]
+    mask=(side >= .55 if opposite else side <= .45)
+    other=(side <= .45 if opposite else side >= .55)
+    assert not e._motion_release[2][order][other].any()
+    assert np.abs(sent[:,other] - start[other]).max() <= 2
+    diff=np.abs(sent-sent[-1]).max(axis=2)
+    full=np.abs(start-sent[-1]).max(axis=1)
+    assert (full[mask]>20).all()
+    assert (diff[3,mask]<=full[mask]*.5).mean() > .8
+    assert (np.diff(sent[:,mask,1],axis=0)*(1 if opening else -1) >= -1).all()
+
+@pytest.mark.parametrize('case',['reversal','repeat','single','small','white','gray','black','no-focus','fullscreen','off'])
+def test_no_window_motion_without_confirmation(screen, case):
+    e,tick,img=screen
+    img[:]=(27,36,49)
+    if case=='off':
+        e.cfg.set("sync_protection",False)
+    for _ in range(20):
+        start=tick(img,case=='fullscreen')
+    if case!='no-focus':
+        e.capture.focus_serial+=1
+    for i in range(3):
+        p=[1,2,1][i] if case=='reversal' else 3 if case=='single' else i+1
+        f=img.copy()
+        f[:,:18 if case=='small' else 80]=(27+p*5,36+p*14,49+p*24)
+        if case in ('white','gray','black') and i==2:
+            f[:,:80]={'white':255,'gray':92,'black':0}[case]
+        if case=='repeat' and i==2:
+            e.capture.frame=f
+            e._frame((e.capture.frame_count+1)/30,1/30)
+        else:
+            tick(f,case=='fullscreen')
+        assert e._motion_release is None
+
+@pytest.mark.parametrize('opening',[True,False])
+@pytest.mark.parametrize('late',[True,False])
+def test_photo_focus_confirmed_despite_late_fullscreen(screen, opening, late):
+    e,tick,img=screen
+    blue=np.full_like(img,(49,92,146))
+    blue[:,:50]=(34,76,183)
+    blue[:,98:]=(67,110,165)
+    gray=np.full_like(img,(104,113,135))
+    gray[:,64:96]=(155,150,152)
+    a,b=(blue,gray) if opening else (gray,blue)
+    for _ in range(20):
+        start=tick(a,not opening)
+    if not late:
+        e.capture.focus_serial+=1
+    first=tick(b,not opening if late else opening)
+    if late:
+        e.capture.focus_serial+=1
+    confirmed=tick(b,opening)
+    assert e._quick_chroma(e._tick_time)
+    for _ in range(12):
+        end=tick(b,opening)
+    total=np.abs(end-start).max(axis=1)
+    change=np.abs(confirmed-end).max(axis=1)
+    eligible=total>25
+    assert np.count_nonzero(eligible)>40
+    assert np.median(change[eligible]/total[eligible]) < .5

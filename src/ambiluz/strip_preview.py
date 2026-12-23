@@ -108,8 +108,17 @@ class ColorBands(QWidget):
                     return int(ids[index])
         return None
 
+    def mouseReleaseEvent(self, event):
+        if (event.button() != Qt.LeftButton or not self.layout_key
+                or self.layout_key[0] is not self.panel.engine.layout):
+            return
+        led = self.at(event.position().toPoint())
+        if led is not None:
+            self.panel.edit_placement(int(self.wire_ids[led]) - 1)
+
     def mouseMoveEvent(self, event):
         self.point = event.position().toPoint()
+        self.setCursor(Qt.PointingHandCursor if self.at(self.point) is not None else Qt.ArrowCursor)
         self.panel.refresh()
 
     def leaveEvent(self, event):
@@ -236,18 +245,22 @@ class StripPreview(QFrame):
         self.clock.setInterval(33)
         self.clock.timeout.connect(self.refresh)
 
-    def edit_placement(self, index=0):
+    def edit_placement(self, index=None):
         from .placement_dialog import PlacementDialog
         layout = self.engine.layout
         if not self.edit_button.isEnabled() or layout is None or not layout.n:
             return
         dialog = PlacementDialog(self.engine, self.cfg, self)
         try:
-            dialog.number.setValue(min(index + 1, layout.n))
+            self._editing = True
             if self.button.isChecked():
                 dialog.show_frame.setChecked(True)
+            if index is not None and 0 <= index < layout.n:
+                # Light only explicit selections, including wire #1, after the dialog opens.
+                QTimer.singleShot(0, dialog, lambda: dialog.select(index))
             dialog.exec()
         finally:
+            self._editing = False
             dialog.stop_identify()
             dialog.deleteLater()
             self.refresh()
@@ -287,7 +300,8 @@ class StripPreview(QFrame):
     def refresh(self):
         e = self.engine
         state = self.state()
-        if state in (6, 7, 9) or self.cfg["mode"] != "sync":
+        if (state in (6, 7) or (state == 9 and not getattr(self, "_editing", False))
+                or self.cfg["mode"] != "sync"):
             if self.button.isChecked():
                 self.button.setChecked(False)
             self.button.setEnabled(False)

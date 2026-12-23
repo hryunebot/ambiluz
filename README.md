@@ -1,59 +1,64 @@
 <div align="center">
 
-<img src="src/ambiluz/icon.svg" width="110" alt="Ambiluz logo">
+<img src="src/ambiluz/icon.svg" width="110" alt="Логотип Ambiluz">
 
 # Ambiluz Prism
 
-**Ambilight-style backlight for Skydimo monitor strips on Windows, tuned for the SKA134.**
+**Українська** · [English](README.en.md)
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+**Підсвітка в стилі Ambilight для стрічок Skydimo на моніторі у Windows, налаштована під SKA134.**
+
+[![Ліцензія: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4?logo=windows&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 
 </div>
 
-> **This is a fork** of [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0 by Noel Alarcón),
-> GPL-3.0-or-later. Not affiliated with the original author or with Skydimo. What changed: [CHANGES.md](CHANGES.md).
-> The previous 1.0.0+hryu fork is kept at tag [`v1.0.0-hryu4`](https://github.com/hryunebot/ambiluz/tree/v1.0.0-hryu4).
+> **Це форк** проєкту [SrNoelll/skydimo-windows](https://github.com/SrNoelll/skydimo-windows) (Ambiluz 1.0.0, автор Noel Alarcón),
+> ліцензія GPL-3.0-or-later. Форк не пов’язаний ні з автором оригіналу, ні зі Skydimo. Що змінено: [CHANGES.md](CHANGES.md) (англійською).
+> Попередня версія форку, 1.0.0+hryu, збережена під тегом [`v1.0.0-hryu4`](https://github.com/hryunebot/ambiluz/tree/v1.0.0-hryu4).
 
-## Download
+## Завантажити
 
-- **Portable build (Windows x64, Python runtime included):** [Ambiluz-Prism-2.0.2.zip](https://github.com/hryunebot/ambiluz/raw/releases/Ambiluz-Prism-2.0.2.zip)
-  (42 MB, branch `releases`; SHA-256 `c435d4824d4f863dcb61ff9fcafeaece884f0b5e71d465a6b890915398798fc4`).
-  Unpack the folder anywhere writable and run `Start.cmd`. No installation, no admin rights, no autostart.
-  `Demo.cmd` opens the interface with a synthetic picture and a simulated strip; the screen and COM port stay untouched.
-- **This repository** is the source: the same files as the portable build without `runtime\`.
-- Also mirrored on [the download page](https://reddit-tagger.reddit-tagger-server.workers.dev/ambiluz/).
+- **Портативна збірка (Windows x64, Python уже всередині):** [Ambiluz-Prism-2.0.2.zip](https://github.com/hryunebot/ambiluz/raw/releases/Ambiluz-Prism-2.0.2.zip)
+  (42 МБ, гілка `releases`; SHA-256 `c435d4824d4f863dcb61ff9fcafeaece884f0b5e71d465a6b890915398798fc4`).
+  Розпакуйте папку туди, де дозволено запис, і запустіть `Start.cmd`. Встановлення й права адміністратора не потрібні, в автозапуск програма не додається.
+  `Demo.cmd` відкриває інтерфейс зі штучною картинкою та імітацією стрічки: екран і COM-порт не використовуються.
+- **Цей репозиторій** містить вихідний код: ті самі файли, що й у портативній збірці, але без `runtime\`.
+- Є також [сторінка завантаження](https://reddit-tagger.reddit-tagger-server.workers.dev/ambiluz/).
 
-Close the official Skydimo app first: only one program can own the strip's COM port.
+Спершу закрийте офіційну програму Skydimo: COM-порт стрічки може займати лише одна програма.
 
-Full user guide (Russian): [README-RU.txt](README-RU.txt). Developer notes: [SOURCE-RU.txt](SOURCE-RU.txt),
-benchmarks: [bench/README.md](bench/README.md).
+**Мова програми** береться з Windows, її можна змінити в налаштуваннях. Є українська, російська, англійська, іспанська, французька,
+японська та китайська.
 
-## What is in 2.0.2
+Повна інструкція користувача (російською): [README-RU.txt](README-RU.txt). Нотатки для розробників (російською): [SOURCE-RU.txt](SOURCE-RU.txt).
+Вимірювання: [bench/README.md](bench/README.md).
 
-- **Auto → Sites…** picks *Anime* or *Edges* sampling from the domain in the visible address bar of the active Opera window
-  (Windows UI Automation) and from local rules (up to 100 of your own). Unknown domains get *Edges*. Addresses, titles
-  and history are not stored or logged, and no network requests are made.
-- *Anime* sampling weights each inner band toward the picture edge, so static frames and subtitles do not tint the whole scene.
-- *Color by video…* compares a phone recording of the screen and the wall to suggest per-hue corrections (needs a local FFmpeg).
-- A setup wizard, four screen profiles (Stable, Cinema, Games, Manual), calibration import/export, live diagnostics and
-  a "It blinked!" tray button that saves the last five seconds of zone colors and sent bytes for offline replay.
+## Що є у 2.0.2
 
-Not yet verified with the new version: a live Opera session and the physical strip.
+- **«Авто» → «Сайти…»** вибирає зону кольору «Аніме» або «Краї» за доменом у видимому адресному рядку активного вікна Opera
+  (через Windows UI Automation) та за локальними правилами (до 100 власних). Для невідомих доменів діють «Краї». Адреси, заголовки
+  й історія не зберігаються і не потрапляють у журнали, запитів у мережу немає.
+- **«Аніме»** враховує й глибшу частину кадру, але найбільшу вагу має край картинки. Тому нерухомі рамки та субтитри не забарвлюють усю сцену.
+- **«Колір за відео…»** порівнює екран і стіну на відео з телефона та пропонує поправки для окремих відтінків (потрібен локальний FFmpeg).
+- Майстер налаштування, чотири профілі екрана («Стабільно», «Кіно», «Ігри», «Вручну»), імпорт та експорт калібрування, діагностика
+  наживо й кнопка «Блимнуло!» у треї: вона зберігає кольори зон і надіслані байти за останні п’ять секунд, щоб потім відтворити їх без стрічки.
 
-## Run from source
+Ще не перевірено з новою версією: робота з живою Opera та з фізичною стрічкою.
+
+## Запуск із вихідного коду
 
 ```powershell
 python -m pip install -r requirements.txt
 cd src
-python -B -X utf8 -m ambiluz            # the app
+python -B -X utf8 -m ambiluz            # програма
 python -B -X utf8 -m ambiluz --self-check
 python -B -X utf8 -m pytest -W error -q -p no:cacheprovider tests
 ```
 
-Windows x64 and CPython 3.12. `packaging/build_runtime.py` builds the portable runtime.
+Потрібні Windows x64 і CPython 3.12. Портативне середовище збирає `packaging/build_runtime.py`.
 
-## License
+## Ліцензія
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). Model names are used only to describe compatibility.
+GPL-3.0-or-later, див. [LICENSE](LICENSE). Назви моделей згадано лише для опису сумісності.

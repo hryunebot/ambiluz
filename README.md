@@ -69,6 +69,7 @@ python -m pip install -r requirements.txt
 cd src
 python -B -X utf8 -m ambiluz            # програма
 python -B -X utf8 -m ambiluz --self-check
+$env:PYTHONPATH = "."
 python -B -X utf8 -m pytest -W error -q -p no:cacheprovider tests
 ```
 
